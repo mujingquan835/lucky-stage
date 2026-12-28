@@ -1,0 +1,2243 @@
+.kart-shell {
+  --night: #152640;
+  --deep: #101d33;
+  --cream: #fff3d4;
+  --orange: #ffc465;
+  --mint: #91e2d0;
+  --thin: #a7bfd4;
+  min-height: 100dvh;
+  color: var(--cream);
+  background: var(--deep);
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  color-scheme: dark;
+}
+.kart-shell * {
+  box-sizing: border-box;
+}
+.kart-shell a {
+  color: inherit;
+  text-decoration: none;
+}
+.kart-shell button:focus-visible,
+.kart-shell a:focus-visible,
+.kart-shell input:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 3px;
+}
+.kart-shell button {
+  cursor: pointer;
+  font-family: inherit;
+}
+.kart-shell button:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+.kart-top {
+  min-height: 68px;
+  display: flex;
+  padding: 14px clamp(18px, 3vw, 46px);
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #334661;
+}
+.kart-top nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 3vw, 32px);
+  font-size: 13px;
+  color: #c5d5e5;
+}
+.kart-top nav button,
+.kart-secondary {
+  border: 1px solid #546b85;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cream);
+  padding: 8px 14px;
+}
+.kart-wordmark {
+  color: var(--cream);
+  font-weight: 850;
+  font-size: 17px;
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  white-space: nowrap;
+}
+.kart-wordmark i,
+.kart-accent {
+  display: inline-block;
+  flex: none;
+  width: 21px;
+  height: 21px;
+  transform: skewX(-12deg);
+  color: var(--mint);
+  background: conic-gradient(
+      currentColor 25%,
+      transparent 0 50%,
+      currentColor 0 75%,
+      transparent 0
+    )
+    0 0/10px 10px;
+}
+.kart-wordmark small {
+  margin-left: 7px;
+  color: var(--mint);
+  font-size: 11px;
+  font-style: italic;
+  letter-spacing: 0.1em;
+}
+.kart-layout {
+  min-height: calc(100dvh - 68px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(284px, 24.7vw);
+}
+.kart-viewport {
+  min-height: 520px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(#96d7ec 0 42%, #85bda0 42%);
+}
+.kart-canvas,
+.kart-canvas canvas {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.kart-panel {
+  background: var(--night);
+  padding: clamp(18px, 2.45vw, 36px);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kart-intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  padding-block: 16px;
+}
+.kart-accent {
+  color: var(--orange);
+  width: 48px;
+  height: 18px;
+  background-size: 16px 16px;
+  margin: 0 0 20px 4px;
+}
+.kart-intro h1 {
+  font-size: clamp(51px, 5.85vw, 96px);
+  line-height: 0.96;
+  letter-spacing: -0.08em;
+  margin: 0 0 25px;
+  color: var(--cream);
+  font-weight: 950;
+  transform: skewX(-7deg);
+}
+.kart-intro p {
+  margin: 0 0 34px;
+  font-size: 15px;
+  color: var(--thin);
+  line-height: 1.8;
+}
+.kart-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 15px;
+}
+.kart-actions:empty {
+  display: none;
+}
+.kart-intro .kart-actions {
+  margin-top: 0;
+}
+.kart-primary,
+.kart-secondary {
+  min-height: 47px;
+  font-size: 15px;
+  font-weight: 780;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 16px;
+}
+.kart-primary {
+  background: var(--orange);
+  color: #14213a;
+  border: 1px solid #ffdc93;
+  border-radius: 6px;
+}
+.kart-primary:hover:not(:disabled) {
+  background: #ffe091;
+}
+.kart-primary span {
+  font-size: 20px;
+  font-weight: 600;
+}
+.kart-secondary:hover:not(:disabled),
+.kart-top nav button:hover {
+  background: #253f5a;
+}
+.kart-secondary span {
+  color: var(--mint);
+  font-size: 12px;
+  font-weight: 650;
+}
+.kart-keys {
+  color: var(--thin);
+  font-size: 12px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin-top: 23px;
+  flex-wrap: wrap;
+}
+.kart-keys kbd {
+  min-width: 21px;
+  padding: 2px 6px;
+  border: 1px solid #506983;
+  border-radius: 4px;
+  color: var(--cream);
+  background: var(--deep);
+  text-align: center;
+}
+.kart-keys kbd:nth-of-type(3) {
+  margin-left: 6px;
+}
+.kart-track-label,
+.kart-race-clock,
+.kart-hud {
+  position: absolute;
+  background: #152640ee;
+  color: var(--cream);
+  border: 1px solid #b5e0e56e;
+  border-radius: 8px;
+}
+.kart-track-label {
+  top: 24px;
+  left: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 13px;
+}
+.kart-track-label > span {
+  border-right: 1px solid #61768a;
+  color: var(--mint);
+  font: italic 900 29px/0.95 system-ui;
+  padding-right: 12px;
+}
+.kart-track-label b,
+.kart-track-label small {
+  display: block;
+}
+.kart-track-label b {
+  font-size: 15px;
+}
+.kart-track-label small {
+  color: var(--thin);
+  font-size: 10px;
+  margin-top: 3px;
+}
+.kart-race-clock {
+  top: 24px;
+  right: 24px;
+  padding: 8px 13px;
+  text-align: center;
+}
+.kart-race-clock b {
+  display: block;
+  color: var(--orange);
+  font: italic 900 32px/0.95 system-ui;
+  font-variant-numeric: tabular-nums;
+}
+.kart-race-clock span {
+  color: var(--thin);
+  font-size: 10px;
+}
+.kart-hud {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  left: 24px;
+  bottom: 24px;
+}
+.kart-speed b {
+  font: italic 900 42px/0.9 system-ui;
+  font-variant-numeric: tabular-nums;
+}
+.kart-speed small {
+  font-size: 11px;
+  margin-left: 5px;
+  color: var(--thin);
+}
+.kart-hud-data {
+  border-left: 1px solid #657991;
+  padding-left: 13px;
+  min-width: 70px;
+}
+.kart-hud-data b {
+  color: var(--mint);
+  font-size: 20px;
+}
+.kart-hud-data span {
+  font-size: 11px;
+  color: var(--thin);
+}
+.kart-nitro {
+  height: 4px;
+  margin-top: 5px;
+  background: #495d79;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.kart-nitro span {
+  height: 100%;
+  background: var(--mint);
+  display: block;
+}
+.kart-count {
+  position: absolute;
+  left: 50%;
+  top: 33%;
+  transform: translate(-50%, -50%) skewX(-8deg);
+  text-align: center;
+  pointer-events: none;
+  color: var(--orange);
+  text-shadow:
+    0 6px 0 #1b2944,
+    0 11px 16px #0e223c90;
+}
+.kart-count b {
+  font: 950 clamp(78px, 12vw, 205px) / 0.93 system-ui;
+  white-space: nowrap;
+}
+.kart-count span {
+  display: block;
+  margin-top: 8px;
+  color: var(--cream);
+  font-weight: 900;
+  font-size: clamp(17px, 2vw, 26px);
+}
+.kart-finish b {
+  font-size: clamp(47px, 8vw, 114px);
+}
+.kart-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid #486077;
+  padding-bottom: 12px;
+}
+.kart-panel-heading h2 {
+  font-size: 22px;
+  margin: 0;
+}
+.kart-text-button {
+  background: transparent;
+  border: 0;
+  color: var(--mint);
+  padding: 5px 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.kart-text-button:hover {
+  text-decoration: underline;
+}
+.kart-qr {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 18px 0 10px;
+}
+.kart-qr img {
+  width: min(45%, 132px);
+  height: auto;
+  aspect-ratio: 1;
+  background: white;
+  border-radius: 5px;
+}
+.kart-qr p {
+  color: var(--thin);
+  font-size: 12px;
+  margin: 6px 0 4px;
+}
+.kart-qr b {
+  font-size: 15px;
+}
+.kart-join-url {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  padding: 7px 8px;
+  color: var(--thin);
+  border: 1px solid #486077;
+  border-radius: 4px;
+  background: var(--deep);
+  font:
+    11px ui-monospace,
+    monospace;
+}
+.kart-standing {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kart-standing li {
+  display: grid;
+  grid-template-columns: 19px 25px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid #334a62;
+}
+.kart-position {
+  color: var(--thin);
+  text-align: center;
+  font: italic 750 16px system-ui;
+}
+.kart-standing li:first-child .kart-position {
+  color: var(--orange);
+}
+.kart-plate {
+  border-radius: 3px;
+  padding: 2px 0;
+  text-align: center;
+  background: var(--driver-color);
+  color: #14213a;
+  font: italic 800 12px system-ui;
+}
+.kart-standing strong {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kart-standing small {
+  color: var(--thin);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.kart-map {
+  width: min(100%, 170px);
+  aspect-ratio: 240 / 158;
+  align-self: center;
+  margin: 9px 0 0;
+}
+.kart-connection {
+  color: var(--mint);
+  font-size: 13px;
+}
+.kart-error,
+.kart-scene-error {
+  color: #ffc9b8;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.kart-scene-error {
+  position: absolute;
+  inset: auto 24px 24px;
+  background: var(--deep);
+  padding: 15px;
+}
+.kart-phone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.kart-phone .kart-top {
+  width: 100%;
+}
+.kart-phone-card,
+.kart-phone-driver,
+.kart-wheel {
+  width: min(100% - 32px, 470px);
+}
+.kart-phone-card {
+  background: var(--night);
+  margin: clamp(27px, 11dvh, 85px) auto 22px;
+  padding: 26px;
+  border-radius: 10px;
+  border: 1px solid #485b72;
+}
+.kart-phone-stripe {
+  width: 44px;
+  height: 5px;
+  background: var(--orange);
+  transform: skewX(-15deg);
+}
+.kart-phone-card h1 {
+  font-size: 31px;
+  margin: 9px 0 22px;
+}
+.kart-phone-card form {
+  display: grid;
+  gap: 10px;
+}
+.kart-phone-card label {
+  color: var(--thin);
+  font-size: 13px;
+}
+.kart-phone-card input {
+  padding: 12px;
+  min-width: 0;
+  border: 1px solid #62809c;
+  border-radius: 6px;
+  color: var(--cream);
+  background: var(--deep);
+  font-size: 16px;
+}
+.kart-phone-card button {
+  justify-content: center;
+  margin-top: 8px;
+}
+.kart-phone-driver {
+  margin: 25px auto 0;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #425a74;
+}
+.kart-driver-number {
+  background: var(--driver-color);
+  color: var(--deep);
+  padding: 8px 11px;
+  font: italic 900 39px/1 system-ui;
+  border-radius: 6px;
+}
+.kart-phone-driver h1 {
+  margin: 0;
+  font-size: 23px;
+  overflow-wrap: anywhere;
+}
+.kart-phone-driver p,
+.kart-wheel p {
+  margin: 6px 0 0;
+  color: var(--thin);
+  font-size: 13px;
+}
+.kart-wheel {
+  margin: auto;
+  padding: 20px 0 max(27px, env(safe-area-inset-bottom));
+  user-select: none;
+  -webkit-user-select: none;
+}
+.kart-wheel p {
+  margin-bottom: 12px;
+}
+.kart-steering {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.kart-steering button {
+  height: clamp(87px, 21dvh, 155px);
+  font: 900 79px/0.75 system-ui;
+  border: 2px solid #526f8d;
+  border-radius: 10px;
+  background: #243f5c;
+  color: var(--cream);
+  touch-action: none;
+}
+.kart-boost {
+  position: relative;
+  margin-top: 12px;
+  width: 100%;
+  min-height: 64px;
+  background: var(--orange);
+  color: var(--deep);
+  border: 0;
+  border-radius: 8px;
+  font-size: 17px;
+  font-weight: 850;
+  overflow: hidden;
+  touch-action: none;
+}
+.kart-boost span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background: #287c70;
+  height: 6px;
+  pointer-events: none;
+}
+.kart-wheel button[aria-pressed="true"] {
+  background: var(--mint);
+  color: var(--deep);
+}
+@media (max-width: 730px) {
+  .kart-layout {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+  }
+  .kart-viewport {
+    min-height: 0;
+    height: clamp(265px, 53vh, 430px);
+  }
+  .kart-intro h1 {
+    font-size: 53px;
+  }
+  .kart-intro h1 br {
+    display: none;
+  }
+  .kart-intro p {
+    margin-bottom: 18px;
+  }
+  .kart-wordmark small {
+    display: none;
+  }
+  .kart-top {
+    min-height: 56px;
+    padding-inline: 14px;
+  }
+  .kart-top nav {
+    gap: 7px;
+  }
+  .kart-top nav button {
+    padding: 5px 8px;
+  }
+  .kart-track-label {
+    top: 12px;
+    left: 12px;
+  }
+  .kart-race-clock {
+    top: 12px;
+    right: 12px;
+  }
+  .kart-hud {
+    bottom: 12px;
+    left: 12px;
+  }
+}
+
+.kart-racer-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.kart-racer-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border-left: 4px solid var(--driver-color);
+  background: #101d33f2;
+  box-shadow: 0 1px 5px #101d335e;
+  color: #fff3d4;
+  font-size: 13px;
+  font-weight: 780;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.kart-racer-label-self {
+  color: #fff;
+  outline: 1px solid var(--driver-color);
+}
+.kart-phone-playing .kart-top {
+  min-height: 49px;
+  padding-block: 8px;
+}
+.kart-phone-playing .kart-phone-driver {
+  width: min(100% - 24px, 760px);
+  margin: 0 auto;
+  padding: 9px 0;
+  gap: 10px;
+  border: 0;
+}
+.kart-phone-playing .kart-driver-number {
+  padding: 5px 8px;
+  font-size: 28px;
+}
+.kart-phone-playing .kart-phone-driver h1 {
+  font-size: 16px;
+}
+.kart-phone-playing .kart-phone-driver p {
+  margin: 1px 0 0;
+  font-size: 11px;
+}
+.kart-phone-track {
+  position: relative;
+  width: min(100%, 760px);
+  height: max(215px, min(72dvh, calc(100dvh - 211px)));
+  overflow: hidden;
+  background: #8ecee8;
+}
+.kart-phone-overlay {
+  position: absolute;
+  inset: 12px auto auto 12px;
+  color: var(--deep);
+}
+.kart-phone-track .kart-racer-label {
+  font-size: 11px;
+  padding: 3px 5px;
+  border-left-width: 3px;
+}
+.kart-phone-track .kart-count {
+  top: 36%;
+}
+.kart-phone-track .kart-count b {
+  font-size: clamp(58px, 16vw, 108px);
+}
+.kart-phone-track .kart-finish b {
+  font-size: clamp(37px, 9.5vw, 70px);
+}
+.kart-phone-speed {
+  position: absolute;
+  bottom: 8px;
+  right: 9px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #152640ee;
+  color: var(--cream);
+  font: italic 850 23px/1 system-ui;
+}
+.kart-phone-speed small {
+  font-size: 10px;
+  font-style: normal;
+  color: var(--thin);
+}
+.kart-phone-playing .kart-wheel {
+  width: min(100% - 24px, 760px);
+  margin: 0 auto;
+  padding: 9px 0 max(9px, env(safe-area-inset-bottom));
+}
+.kart-phone-playing .kart-steering {
+  grid-template-columns: 1fr 1fr 1.18fr;
+  gap: 8px;
+}
+.kart-phone-playing .kart-steering button {
+  height: clamp(54px, 13dvh, 105px);
+  font-size: 49px;
+}
+.kart-phone-playing .kart-steering .kart-boost {
+  min-height: 0;
+  margin-top: 0;
+  border-color: #ffda8b;
+  background: var(--orange);
+  color: var(--deep);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.kart-phone-playing .kart-steering .kart-boost[aria-pressed="true"] {
+  background: var(--mint);
+}
+@media (orientation: landscape) and (max-height: 525px) {
+  .kart-phone-playing .kart-top {
+    display: none;
+  }
+  .kart-phone-playing .kart-phone-driver {
+    padding-block: 5px;
+  }
+  .kart-phone-track {
+    height: max(176px, calc(100dvh - 111px));
+  }
+  .kart-phone-playing .kart-steering button {
+    height: 49px;
+  }
+}
+
+/* =========================================================
+   KartRider Pro Upgrades: Camera Bar, N2O Speedlines & HUD
+   ========================================================= */
+.kart-camera-bar {
+  position: absolute;
+  bottom: 24px;
+  right: 24px;
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(11, 20, 38, 0.94);
+  border: 1px solid rgba(145, 226, 208, 0.42);
+  z-index: 6;
+}
+.kart-fps-pill {
+  position: absolute;
+  top: 24px;
+  right: 112px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(11, 20, 38, 0.86);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #7dd3fc;
+  font:
+    700 11px/1 ui-monospace,
+    monospace;
+  pointer-events: none;
+  z-index: 5;
+}
+.kart-camera-bar button {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #cbd5e1;
+  padding: 6px 13px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
+}
+.kart-camera-bar button:hover {
+  color: #ffffff;
+  background: rgba(56, 189, 248, 0.16);
+}
+.kart-camera-bar button.is-active {
+  background: linear-gradient(135deg, #00d2ff, #2563eb);
+  color: #ffffff;
+  box-shadow: 0 2px 12px rgba(0, 210, 255, 0.45);
+}
+
+.kart-speedlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity;
+  transition: opacity 140ms ease;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0) 56%,
+    rgba(0, 212, 255, 0.22) 84%,
+    rgba(37, 99, 235, 0.44) 100%
+  );
+  z-index: 3;
+}
+.kart-speedlines[data-boost="nitro"] {
+  opacity: 1;
+}
+.kart-speedlines[data-boost="mini"] {
+  opacity: 0.45;
+}
+
+.kart-hud {
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+  z-index: 5;
+}
+.kart-hud-nitro {
+  border-color: #38bdf8;
+  box-shadow: 0 0 24px rgba(0, 212, 255, 0.55);
+}
+.kart-hud-drift {
+  border-color: #fb923c;
+  box-shadow: 0 0 18px rgba(251, 146, 60, 0.4);
+}
+.kart-hud-data {
+  min-width: 126px;
+}
+.kart-hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kart-badge {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.03em;
+}
+.kart-badge-n2o {
+  background: linear-gradient(135deg, #00e5ff, #2563eb);
+  color: #ffffff;
+}
+.kart-badge-drift {
+  background: #f97316;
+  color: #fff;
+}
+.kart-badge-mini {
+  background: #f59e0b;
+  color: #0f172a;
+}
+.kart-badge-ready {
+  background: rgba(56, 189, 248, 0.25);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+}
+.kart-nitro {
+  height: 7px;
+  margin-top: 7px;
+  background: #1e293b;
+  border: 1px solid #475569;
+  border-radius: 99px;
+}
+.kart-nitro span {
+  background: linear-gradient(90deg, #0ea5e9, #38bdf8, #a5f3fc);
+}
+.kart-hud-nitro .kart-nitro span {
+  background: linear-gradient(90deg, #2563eb, #00f0ff, #ffffff);
+}
+.kart-go b {
+  color: #38f29c;
+}
+.kart-standing li.is-self {
+  background: rgba(56, 189, 248, 0.14);
+  border-radius: 5px;
+  padding-inline: 5px;
+}
+
+.kart-phone-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.kart-mini-btn {
+  border: 1px solid #4e6985;
+  border-radius: 6px;
+  background: #1c314e;
+  color: var(--cream);
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.kart-phone-playing .kart-steering.kart-steering-4 {
+  grid-template-columns: 1fr 1fr 0.85fr 1.05fr;
+  gap: 7px;
+}
+.kart-phone-playing .kart-steering .kart-drift {
+  background: #3b2a4a;
+  border-color: #a855f7;
+  color: #f5d0fe;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.kart-phone-playing .kart-steering .kart-drift[aria-pressed="true"] {
+  background: #f97316;
+  border-color: #fed7aa;
+  color: #fff;
+}
+.kart-phone-playing .kart-steering .kart-boost {
+  background: linear-gradient(135deg, #00c6ff, #0072ff);
+  border-color: #7dd3fc;
+  color: #ffffff;
+}
+.kart-phone-playing .kart-steering .kart-boost span {
+  background: #bef264;
+}
+
+@media (max-width: 730px) {
+  .kart-camera-bar {
+    top: auto;
+    bottom: 12px;
+    right: 12px;
+    left: auto;
+    transform: none;
+  }
+  .kart-camera-bar button {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+}
+
+/* =========================================================
+   Map Selector, Combat Feed, KartRider Item Slots & Mobile Combat
+   ========================================================= */
+.kart-intro h1 {
+  font-size: clamp(38px, 4.4vw, 68px);
+  margin: 0 0 12px;
+}
+.kart-intro p {
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+.kart-map-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.kart-map-card {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 8px 8px;
+  text-align: left;
+  border-radius: 7px;
+  border: 1px solid #3c5472;
+  background: #101e34;
+  color: var(--cream);
+  transition:
+    border-color 140ms ease,
+    background 140ms ease;
+}
+.kart-map-card > div {
+  min-width: 0;
+  flex: 1;
+}
+.kart-map-card:hover {
+  border-color: #67e8f9;
+  background: #182c4a;
+}
+.kart-map-card.is-selected {
+  border-color: #38bdf8;
+  background: linear-gradient(
+    135deg,
+    rgba(14, 165, 233, 0.28),
+    rgba(37, 99, 235, 0.22)
+  );
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.55);
+}
+.kart-map-card > span {
+  font: italic 900 18px/1 system-ui;
+  color: var(--mint);
+  flex: none;
+}
+.kart-map-card b {
+  display: block;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.kart-map-card small {
+  display: block;
+  font-size: 10px;
+  color: var(--thin);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kart-mode-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.kart-mode-toggle button {
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid #3c5472;
+  background: #101e34;
+  color: var(--thin);
+  font-size: 12px;
+  font-weight: 700;
+}
+.kart-mode-toggle button.is-active {
+  background: #1d4ed8;
+  border-color: #60a5fa;
+  color: #ffffff;
+}
+
+.kart-lobby-maps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 10px 0 8px;
+}
+.kart-lobby-maps button {
+  padding: 6px 8px;
+  border-radius: 5px;
+  border: 1px solid #445e7b;
+  background: var(--deep);
+  color: var(--thin);
+  font-size: 11px;
+  font-weight: 700;
+}
+.kart-lobby-maps button.is-active {
+  background: #0284c7;
+  border-color: #7dd3fc;
+  color: #fff;
+}
+
+.kart-feed {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+  z-index: 6;
+  max-width: min(460px, 60%);
+}
+.kart-feed-item {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+.kart-feed-item.is-kick {
+  border-color: #f97316;
+  color: #ffedd5;
+}
+.kart-feed-item.is-item {
+  border-color: #38bdf8;
+  color: #e0f2fe;
+}
+.kart-feed-item.is-shield {
+  border-color: #fbbf24;
+  color: #fef3c7;
+}
+.kart-feed-item.is-lightning {
+  border-color: #c084fc;
+  color: #f3e8ff;
+}
+
+.kart-item-slots {
+  position: absolute;
+  top: 96px;
+  left: 24px;
+  display: flex;
+  gap: 8px;
+  z-index: 6;
+}
+.kart-item-slot {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  border: 2px solid rgba(148, 163, 184, 0.45);
+  background: rgba(11, 20, 38, 0.92);
+  color: #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px;
+}
+.kart-item-slot.is-primary.has-item {
+  border-color: var(--item-color, #fbbf24);
+  box-shadow: 0 0 18px
+    color-mix(in srgb, var(--item-color, #fbbf24) 55%, transparent);
+}
+.kart-item-icon {
+  font-size: 26px;
+  line-height: 1;
+}
+.kart-item-slot small {
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff;
+}
+.kart-item-empty {
+  font-size: 10px;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.kart-hud-stun {
+  border-color: #ef4444;
+  box-shadow: 0 0 22px rgba(239, 68, 68, 0.55);
+}
+.kart-badge-stun {
+  background: #ef4444;
+  color: #fff;
+}
+.kart-badge-water {
+  background: #06b6d4;
+  color: #fff;
+}
+.kart-badge-shield {
+  background: #f59e0b;
+  color: #0f172a;
+}
+
+/* Mobile 2-row combat + steering controller */
+.kart-combat-row {
+  display: grid;
+  grid-template-columns: 0.9fr 1.25fr 0.85fr 1fr;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+.kart-combat-row button {
+  position: relative;
+  height: 46px;
+  border-radius: 8px;
+  border: 1.5px solid #526f8d;
+  font-size: 13px;
+  font-weight: 800;
+  overflow: hidden;
+  touch-action: none;
+  margin-top: 0;
+  min-height: 0;
+}
+.kart-kick-btn {
+  background: linear-gradient(135deg, #ea580c, #dc2626);
+  border-color: #fdba74 !important;
+  color: #ffffff;
+}
+.kart-use-item-btn {
+  background: #1e293b;
+  color: #94a3b8;
+}
+.kart-use-item-btn.has-item {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  border-color: #fef08a !important;
+  color: #0f172a;
+}
+.kart-combat-row .kart-drift {
+  background: #3b2a4a;
+  border-color: #a855f7;
+  color: #f5d0fe;
+}
+.kart-combat-row .kart-drift[aria-pressed="true"] {
+  background: #f97316;
+  color: #fff;
+}
+.kart-combat-row .kart-boost {
+  background: linear-gradient(135deg, #00c6ff, #0072ff);
+  border-color: #7dd3fc;
+  color: #ffffff;
+}
+.kart-combat-row .kart-boost span {
+  height: 5px;
+  background: #bef264;
+}
+.kart-phone-playing .kart-steering {
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.kart-phone-playing .kart-steering button {
+  height: clamp(54px, 11dvh, 88px);
+  font-size: 46px;
+}
+.kart-phone-track {
+  height: max(195px, min(64dvh, calc(100dvh - 256px)));
+}
+
+/* =========================================================
+   Mobile Landscape Full-Bleed Racing Cockpit (KartRider Rush+ / Asphalt 9)
+   ========================================================= */
+.kart-phone-sub {
+  margin: -10px 0 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--thin);
+}
+.kart-phone-sub b {
+  color: var(--mint);
+}
+.kart-join-ctrl-pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+.kart-join-ctrl-pick button {
+  padding: 10px 8px;
+  border-radius: 7px;
+  border: 1.5px solid #486484;
+  background: var(--deep);
+  color: var(--thin);
+  font-size: 12px;
+  font-weight: 750;
+}
+.kart-join-ctrl-pick button.is-active {
+  border-color: #38bdf8;
+  background: rgba(14, 165, 233, 0.25);
+  color: #ffffff;
+}
+
+.kart-cockpit {
+  position: fixed;
+  inset: 0;
+  width: 100dvw;
+  height: 100dvh;
+  overflow: hidden;
+  background: #0b1526;
+  color: #fff3d4;
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  z-index: 40;
+}
+.kart-cockpit * {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+.kart-cockpit.is-rotated-landscape {
+  width: 100dvh;
+  height: 100dvw;
+  transform-origin: top left;
+  transform: translate3d(100dvw, 0, 0) rotate(90deg);
+}
+.kart-cockpit-stage {
+  position: absolute;
+  inset: 0;
+}
+
+/* Top floating telemetry strip */
+.kart-cockpit-top {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 10;
+}
+.kart-cockpit-rank {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px 6px 7px;
+  border-radius: 10px;
+  background: rgba(10, 19, 36, 0.86);
+  border: 1px solid rgba(145, 226, 208, 0.36);
+  pointer-events: auto;
+}
+.kart-cockpit-num {
+  background: var(--driver-color, #e52521);
+  color: #0f172a;
+  font: italic 900 20px/1 system-ui;
+  padding: 5px 7px;
+  border-radius: 6px;
+}
+.kart-cockpit-rank strong {
+  display: block;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.kart-cockpit-rank em {
+  font-style: normal;
+  color: #fbbf24;
+  margin-left: 5px;
+}
+.kart-cockpit-rank small {
+  display: block;
+  font-size: 10px;
+  color: #a7bfd4;
+  margin-top: 2px;
+}
+
+.kart-cockpit-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+.kart-tilt-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(10, 19, 36, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  font-size: 10px;
+  color: #7dd3fc;
+}
+.kart-tilt-track {
+  position: relative;
+  width: 92px;
+  height: 8px;
+  border-radius: 99px;
+  background: #1e293b;
+  overflow: visible;
+}
+.kart-tilt-zero {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  width: 2px;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.45);
+  transform: translateX(-50%);
+}
+.kart-tilt-dot {
+  position: absolute;
+  left: calc(50% - 6px);
+  top: -2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #00e5ff;
+  box-shadow: 0 0 8px rgba(0, 229, 255, 0.85);
+  will-change: transform;
+}
+.kart-tilt-toast,
+.kart-cockpit-feed {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(251, 146, 60, 0.55);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kart-cockpit-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.kart-cockpit-tools button {
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.42);
+  background: rgba(10, 19, 36, 0.86);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.kart-cockpit-tools button.is-on {
+  border-color: #38bdf8;
+  background: rgba(14, 165, 233, 0.34);
+  color: #ffffff;
+}
+.kart-cockpit-fps {
+  padding: 5px 7px;
+  border-radius: 6px;
+  background: rgba(10, 19, 36, 0.82);
+  color: #7dd3fc;
+  font:
+    700 10px/1 ui-monospace,
+    monospace;
+}
+
+/* Bottom-center compact speedometer */
+.kart-cockpit-speed {
+  position: absolute;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 146px;
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: rgba(10, 19, 36, 0.88);
+  border: 1px solid rgba(145, 226, 208, 0.4);
+  text-align: center;
+  pointer-events: none;
+  z-index: 9;
+}
+.kart-cockpit-speed.is-nitro {
+  border-color: #38bdf8;
+  box-shadow: 0 0 18px rgba(0, 212, 255, 0.55);
+}
+.kart-cockpit-speed.is-stun {
+  border-color: #ef4444;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.5);
+}
+.kart-cockpit-speed-num {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+}
+.kart-cockpit-speed-num b {
+  font: italic 900 30px/0.95 system-ui;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.kart-cockpit-speed-num small {
+  font-size: 10px;
+  color: #94a3b8;
+}
+.kart-cockpit-nitro-bar {
+  height: 6px;
+  margin-top: 5px;
+  border-radius: 99px;
+  background: #1e293b;
+  overflow: hidden;
+}
+.kart-cockpit-nitro-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #0ea5e9, #38bdf8, #e0f2fe);
+}
+
+/* Bottom-Left Thumb Controls */
+.kart-thumb-left {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: max(18px, env(safe-area-inset-left));
+  z-index: 12;
+}
+.kart-thumb-cluster,
+.kart-thumb-arrows {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.kart-pad-arrow {
+  width: 82px;
+  height: 78px;
+  border-radius: 18px;
+  border: 2px solid rgba(148, 163, 184, 0.55);
+  background: rgba(15, 28, 52, 0.76);
+  color: #f8fafc;
+  font: 900 34px/1 system-ui;
+  touch-action: none;
+}
+.kart-pad-arrow[aria-pressed="true"] {
+  background: rgba(56, 189, 248, 0.65);
+  border-color: #bae6fd;
+  transform: scale(0.95);
+}
+.kart-pad-drift-big {
+  width: 104px;
+  height: 92px;
+  border-radius: 22px;
+  border: 2px solid rgba(192, 132, 252, 0.78);
+  background: rgba(88, 28, 135, 0.74);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  touch-action: none;
+}
+.kart-pad-drift-big strong {
+  font-size: 22px;
+  font-weight: 900;
+}
+.kart-pad-drift-big small {
+  font-size: 10px;
+  color: #f3e8ff;
+}
+.kart-pad-drift-big[aria-pressed="true"],
+.kart-pad-drift-sm[aria-pressed="true"] {
+  background: rgba(249, 115, 22, 0.88);
+  border-color: #fed7aa;
+  transform: scale(0.95);
+}
+
+/* Bottom-Right Thumb Arc Cluster */
+.kart-thumb-right {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  right: max(18px, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  z-index: 12;
+}
+.kart-thumb-subrow,
+.kart-thumb-mainrow {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.kart-pad-kick {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 2px solid rgba(253, 186, 116, 0.85);
+  background: linear-gradient(
+    135deg,
+    rgba(234, 88, 12, 0.85),
+    rgba(220, 38, 38, 0.88)
+  );
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  touch-action: none;
+}
+.kart-pad-kick span {
+  font-size: 22px;
+  line-height: 1;
+}
+.kart-pad-kick small {
+  font-size: 10px;
+  font-weight: 800;
+}
+.kart-pad-kick:disabled {
+  opacity: 0.42;
+}
+
+.kart-pad-item {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  border: 2px solid rgba(148, 163, 184, 0.5);
+  background: rgba(15, 23, 42, 0.78);
+  color: #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  touch-action: none;
+}
+.kart-pad-item.has-item {
+  border-color: var(--item-color, #fbbf24);
+  background: rgba(30, 41, 59, 0.92);
+  box-shadow: 0 0 16px
+    color-mix(in srgb, var(--item-color, #fbbf24) 60%, transparent);
+  color: #fff;
+}
+.kart-pad-item-ico {
+  font-size: 26px;
+  line-height: 1;
+}
+.kart-pad-item small {
+  font-size: 10px;
+  font-weight: 800;
+}
+.kart-pad-item-next {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #0f172a;
+  border: 1.5px solid #94a3b8;
+  font-style: normal;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.kart-pad-empty {
+  color: #64748b;
+}
+
+.kart-pad-drift-sm {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 2px solid rgba(192, 132, 252, 0.78);
+  background: rgba(88, 28, 135, 0.78);
+  color: #fff;
+  font-size: 15px;
+  touch-action: none;
+}
+.kart-pad-nitro {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 2.5px solid #7dd3fc;
+  background: rgba(12, 34, 68, 0.85);
+  color: #ffffff;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+.kart-pad-nitro.is-ready {
+  box-shadow: 0 0 22px rgba(0, 229, 255, 0.7);
+}
+.kart-pad-nitro-fill {
+  position: absolute;
+  inset: auto 0 0 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 229, 255, 0.75),
+    rgba(37, 99, 235, 0.92)
+  );
+  pointer-events: none;
+}
+.kart-pad-nitro strong,
+.kart-pad-nitro small {
+  position: relative;
+  z-index: 1;
+}
+.kart-pad-nitro strong {
+  font: italic 900 24px/1 system-ui;
+}
+.kart-pad-nitro small {
+  font-size: 10px;
+  margin-top: 2px;
+  color: #e0f2fe;
+}
+.kart-pad-nitro[aria-pressed="true"] {
+  border-color: #ffffff;
+  transform: scale(0.95);
+}
+
+/* =========================================================
+   Playability Pro 2.0: Action Callouts, Threat Radar, Archetypes & Party Awards
+   (Zero backdrop-filter — pure GPU transform/opacity for locked 60 FPS!)
+   ========================================================= */
+.kart-callout {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  z-index: 12;
+  pointer-events: none;
+  padding: 8px 20px;
+  border-radius: 999px;
+  font:
+    italic 900 clamp(17px, 2.6vw, 26px) / 1.15 "PingFang SC",
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.04em;
+  color: #fff;
+  white-space: nowrap;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.72);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  background: rgba(15, 23, 42, 0.9);
+  transform: translate3d(-50%, -12px, 0) scale(0.84);
+  opacity: 0;
+  transition:
+    transform 0.18s cubic-bezier(0.2, 1.3, 0.4, 1),
+    opacity 0.16s ease;
+}
+.kart-callout[data-show="1"] {
+  transform: translate3d(-50%, 0, 0) scale(1);
+  opacity: 1;
+}
+.kart-callout[data-tone="gold"] {
+  border-color: #fbbf24;
+  background: linear-gradient(
+    135deg,
+    rgba(217, 119, 6, 0.94),
+    rgba(146, 64, 14, 0.94)
+  );
+}
+.kart-callout[data-tone="purple"] {
+  border-color: #e879f9;
+  background: linear-gradient(
+    135deg,
+    rgba(147, 51, 234, 0.94),
+    rgba(76, 29, 149, 0.94)
+  );
+}
+.kart-callout[data-tone="cyan"] {
+  border-color: #38bdf8;
+  background: linear-gradient(
+    135deg,
+    rgba(2, 132, 199, 0.94),
+    rgba(15, 23, 42, 0.94)
+  );
+}
+.kart-callout[data-tone="red"] {
+  border-color: #f87171;
+  background: linear-gradient(
+    135deg,
+    rgba(220, 38, 38, 0.96),
+    rgba(127, 29, 29, 0.96)
+  );
+}
+
+.kart-threat-banner {
+  position: absolute;
+  left: 50%;
+  top: 12%;
+  z-index: 13;
+  pointer-events: none;
+  padding: 7px 18px;
+  border-radius: 999px;
+  font-size: clamp(13px, 1.8vw, 16px);
+  font-weight: 850;
+  color: #fff;
+  white-space: nowrap;
+  transform: translate3d(-50%, 0, 0);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.kart-threat-banner[data-mode="danger"] {
+  opacity: 1;
+  background: rgba(220, 38, 38, 0.95);
+  border: 2px solid #fecaca;
+  animation: kart-alert-pulse 0.42s ease-in-out infinite alternate;
+}
+.kart-threat-banner[data-mode="water"] {
+  opacity: 1;
+  background: rgba(8, 145, 178, 0.95);
+  border: 2px solid #a5f3fc;
+  animation: kart-alert-pulse 0.36s ease-in-out infinite alternate;
+}
+.kart-threat-banner[data-mode="trick"] {
+  opacity: 1;
+  background: rgba(217, 119, 6, 0.95);
+  border: 2px solid #fde68a;
+}
+@keyframes kart-alert-pulse {
+  from {
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0) scale(1.05);
+  }
+}
+
+.kart-arch-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.kart-arch-picker button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border-radius: 8px;
+  border: 1px solid #3c5472;
+  background: #101e34;
+  color: #cbd5e1;
+  font-size: 12px;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.12s;
+}
+.kart-arch-picker button span {
+  font-size: 18px;
+  line-height: 1.1;
+}
+.kart-arch-picker button b {
+  font-size: 12px;
+  font-weight: 800;
+}
+.kart-arch-picker button.is-active {
+  border-color: #fbbf24;
+  background: linear-gradient(
+    180deg,
+    rgba(245, 158, 11, 0.28),
+    rgba(16, 30, 52, 0.95)
+  );
+  color: #fff7ed;
+}
+.kart-arch-picker-phone {
+  margin-top: 10px;
+}
+
+.kart-pad-kick[data-lock="1"]:not(:disabled) {
+  border-color: #fb923c !important;
+  background: linear-gradient(135deg, #ea580c, #dc2626) !important;
+  box-shadow: 0 0 22px rgba(249, 115, 22, 0.85);
+  animation: kart-kick-lock 0.45s ease-in-out infinite alternate;
+}
+@keyframes kart-kick-lock {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+
+.kart-badge-cww {
+  background: #9333ea !important;
+  color: #ffffff !important;
+}
+.kart-badge-slip {
+  background: #0284c7 !important;
+  color: #e0f2fe !important;
+}
+.kart-feed-item.is-ko {
+  border-color: #f97316 !important;
+  background: rgba(154, 52, 18, 0.95) !important;
+  color: #ffedd5 !important;
+  font-weight: 850;
+}
+.kart-feed-item.is-trick {
+  border-color: #fbbf24 !important;
+  background: rgba(120, 53, 15, 0.92) !important;
+  color: #fef3c7 !important;
+}
+
+.kart-awards {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.kart-award-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #102038;
+  border: 1px solid #355070;
+}
+.kart-award-row span {
+  font-size: 20px;
+  line-height: 1;
+}
+.kart-award-row b {
+  display: block;
+  font-size: 12.5px;
+  color: #fde68a;
+}
+.kart-award-row small {
+  display: block;
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.stage-kart-awards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 14px auto 4px;
+  max-width: 960px;
+}
+.stage-kart-award-pill {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid #fbbf24;
+  color: #fef3c7;
+  font-size: 14px;
+}
+.stage-kart-award-pill b {
+  color: #fbbf24;
+}
+
+.kart-admin-badge {
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+  font-size: 12px;
+  font-weight: 700;
+}
+.kart-login-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(6, 13, 25, 0.78);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.kart-login-modal {
+  width: min(400px, 100%);
+  background: #152640;
+  border: 1px solid #486484;
+  border-radius: 12px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+}
+.kart-login-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.kart-login-head h3 {
+  margin: 0;
+  font-size: 19px;
+  color: var(--cream);
+}
+.kart-login-tip {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--thin);
+}
+.kart-login-modal label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--cream);
+}
+.kart-login-modal input {
+  padding: 10px 12px;
+  border-radius: 7px;
+  border: 1px solid #4b6584;
+  background: var(--deep);
+  color: #ffffff;
+  font-size: 15px;
+}
+.kart-diff-tag {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fbbf24;
+  margin-left: 5px;
+  letter-spacing: 0.02em;
+}
+
+/* Race broadcast */
+.stage.stage-v2
+  > .stage-kart-arena:is(
+    [data-kart-phase="running"],
+    [data-kart-phase="countdown"]
+  ) {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  margin: 0;
+  width: 100vw;
+  height: 100dvh;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 0;
+}
+.stage.stage-v2
+  > .stage-kart-arena:is(
+    [data-kart-phase="running"],
+    [data-kart-phase="countdown"]
+  )
+  .stage-kart-viewport {
+  border: 0;
+  border-radius: 0;
+}
+.gp-tower,
+.gp-caption,
+.gp-map {
+  position: absolute;
+  z-index: 8;
+  pointer-events: none;
+  color: #f8fbff;
+  background: linear-gradient(110deg, #09182af7, #0c1a30de);
+  box-shadow: 0 8px 32px #09182a40;
+  font:
+    700 clamp(14px, 1.18vw, 32px) / 1.1 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.gp-tower {
+  left: 1.6vw;
+  top: 16%;
+  width: 21vw;
+  min-width: 208px;
+  border-radius: 0.55em;
+  overflow: hidden;
+}
+.gp-tower header,
+.gp-tower li {
+  display: flex;
+  gap: 0.55em;
+  align-items: center;
+  padding: 0 0.7em;
+  height: 5.55vh;
+}
+.gp-tower header {
+  background: #061120;
+  font-size: 0.85em;
+  color: #b6c7df;
+}
+.gp-tower header strong {
+  color: #ff5870;
+}
+.gp-tower header span,
+.gp-tower li strong {
+  margin-left: auto;
+}
+.gp-tower ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.gp-tower li {
+  border-top: 1px solid #ffffff1c;
+}
+.gp-tower li b {
+  min-width: 1.25em;
+  text-align: center;
+  font-style: italic;
+}
+.gp-tower li i {
+  width: 0.32em;
+  height: 56%;
+  flex-shrink: 0;
+}
+.gp-tower li span,
+.gp-caption strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gp-tower li strong {
+  font-size: 1.12em;
+  font-style: italic;
+  flex-shrink: 0;
+}
+.gp-tower li.on-air {
+  background: #65f6df;
+  color: #061624;
+}
+.gp-map {
+  right: 1.6vw;
+  bottom: 3vh;
+  width: 17vw;
+  aspect-ratio: 240/158;
+  border-radius: 1em;
+  background: #09182aba;
+}
+.gp-map .kart-map {
+  margin: 0;
+}
+.gp-caption {
+  left: 1.6vw;
+  bottom: 3vh;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding-right: 1em;
+  border-radius: 0.4em;
+  overflow: hidden;
+  animation: gp-in 0.22s ease-out;
+}
+.gp-caption b {
+  padding: 1em;
+  background: #65f6df;
+  color: #061624;
+}
+.gp-caption strong {
+  max-width: 16vw;
+  font-size: 1.35em;
+}
+.gp-caption em {
+  font-size: 1.4em;
+  color: #65f6df;
+}
+@keyframes gp-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.gp-guide {
+  background: #06162dd9;
+  border-bottom: 2px solid #65f6df;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font: 800 14px/1.3 system-ui;
+  color: white;
+  text-align: center;
+  pointer-events: none;
+}
+.kart-cockpit .kart-cockpit-fps {
+  display: none;
+}
+.kart-thumb-arrows {
+  gap: 6px;
+  touch-action: none;
+}
+.kart-thumb-arrows .kart-pad-arrow {
+  width: clamp(68px, 11vmax, 104px);
+  height: clamp(60px, 20vmin, 92px);
+}
+
+.stage-kart-viewport .kart-callout,
+.stage-kart-viewport .kart-threat {
+  display: none;
+}
+.kart-cockpit .kart-callout {
+  top: 18%;
+  font-size: 14px;
+  padding: 4px 12px;
+}
+.kart-cockpit .kart-cockpit-speed {
+  padding: 4px 10px;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  min-width: 112px;
+}
+.kart-cockpit .kart-cockpit-speed-num b {
+  font-size: 22px;
+}
+.kart-cockpit .kart-racer-label-self {
+  visibility: hidden;
+}
+
+.stage-kart-viewport .kart-racer-label-self {
+  background: #65f6df;
+  color: #061624;
+  outline: 2px solid #061624;
+  text-shadow: none;
+}
+.stage-kart-viewport .stage-kart-pill.primary {
+  background: #0b2037de;
+}
+.stage-kart-viewport .stage-kart-feed {
+  background: #09182ada;
+  border-color: #65f6df80;
+  font-size: clamp(14px, 1.15vw, 30px);
+  top: 8vh;
+}
+.kart-speedlines[data-boost="nitro"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(
+    from 8deg at 50% 45%,
+    transparent 0deg 7deg,
+    #cdfbffaf 7.07deg,
+    transparent 7.28deg 16deg,
+    #75edff80 16.12deg,
+    transparent 16.35deg 24deg
+  );
+  mask-image: radial-gradient(
+    ellipse closest-side at 50% 45%,
+    transparent 62%,
+    black 140%
+  );
+  animation: tideline-rush 0.4s ease-out infinite;
+}
+@keyframes tideline-rush {
+  from {
+    opacity: 0.12;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.28);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kart-speedlines::before {
+    display: none;
+  }
+}
+.gp-charge {
+  display: flex;
+  gap: 3px;
+  justify-content: center;
+  margin-top: 4px;
+}
+.gp-charge i {
+  width: 12px;
+  height: 5px;
+  border-radius: 3px;
+  background: #211c4c;
+}
+.gp-charge i[data-lit="true"] {
+  background: #ffe55a;
+  box-shadow: 0 0 5px #ffc522;
+}

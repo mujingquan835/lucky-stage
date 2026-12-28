@@ -42,7 +42,7 @@ try {
   await mkdir("test-results", { recursive: true });
   await page.goto(origin);
   await page.screenshot({
-    path: "test-results/login.png",
+    path: "test-results/double11-login.png",
     fullPage: true,
   });
   await page.getByLabel("登录密码").fill("test-e2e-password-123");
@@ -51,6 +51,7 @@ try {
   await page
     .getByRole("heading", { name: "美好相聚 · 幸运盛典", exact: true })
     .waitFor();
+  await page.screenshot({ path: "test-results/overview-kv.png", fullPage: true });
   const req = async (path, method = "GET", body) => {
     const r = await context.request.fetch(origin + "/api" + path, {
       method,
@@ -141,6 +142,8 @@ try {
   await stage.setViewportSize({ width: 1920, height: 1080 });
   await stage.goto(origin + "/stage/" + id);
   await stage.locator('[data-scene="welcome"]').waitFor();
+  await stage.getByTestId("stage-pure-hero").waitFor();
+  await stage.screenshot({ path: "test-results/stage-welcome-hero.png", fullPage: true });
   await page.getByRole("button", { name: "参与名单", exact: true }).click();
   await page
     .getByRole("button", { name: "标记到场", exact: true })
@@ -439,6 +442,56 @@ try {
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   await mobile.screenshot({ path: "test-results/annual-mobile-host.png", fullPage: true });
   await stage.screenshot({ path: "test-results/annual-draw-reveal.png", fullPage: true });
+  // 卡丁车大屏无缝场景切入 + 手机主持台开房 + 员工名单核验入座
+  await mobile.getByTestId("scene-kart").click();
+  await stage.locator('[data-scene="kart"]').waitFor();
+  await mobile.getByTestId("kart-open-room").click();
+  await stage.getByTestId("stage-kart-lobby").waitFor();
+  const kartRoomData = await req(annualBase + "/kart/room");
+  assert.ok(kartRoomData.room?.code, "应创建活动关联卡丁车房间");
+  const playerContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const playerPage = await playerContext.newPage();
+  playerPage.on("pageerror", (e) => errors.push(e.message));
+  await playerPage.goto(origin + "/kart/join/" + kartRoomData.room.code);
+  await playerPage.getByText("员工核验 · 扫码飙车").waitFor();
+  await playerPage.screenshot({ path: "test-results/annual-kart-join.png", fullPage: true });
+  await playerPage.locator("#kart-name").fill("年会甲");
+  await playerPage.getByRole("button", { name: /进入横屏赛场/ }).click();
+  await stage.getByTestId("stage-kart-lobby").getByText("年会甲").waitFor();
+  await stage.screenshot({ path: "test-results/annual-kart-stage.png", fullPage: true });
+  assert.equal(kartRoomData.room.cameraMode, "auto");
+  await mobile.getByTestId("kart-start-race").click();
+  await stage.locator('[data-kart-phase="running"] .gp-caption').waitFor();
+  await stage.getByLabel("实时车手排名").getByText("年会甲").waitFor();
+  assert.equal(await stage.locator(".gp-caption,.gp-map,.gp-tower").evaluateAll(nodes =>
+    nodes.length === 3 && nodes.every(node => {
+      const rect = node.getBoundingClientRect();
+      return rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight && rect.top >= 0;
+    })), true, "转播组件应完整显示在大屏内");
+  await playerPage.locator(".kart-cockpit-stage canvas").waitFor();
+  const left = playerPage.getByRole("button", { name:"左转" });
+  const right = playerPage.getByRole("button", { name:"右转" });
+  const box = await left.boundingBox(), other = await right.boundingBox();
+  await playerPage.mouse.move(box.x+box.width/2, box.y+box.height/2);
+  await playerPage.mouse.down();
+  await playerPage.locator('[aria-label="左转"][aria-pressed="true"]').waitFor();
+  await playerPage.mouse.move(other.x+other.width/2, other.y+other.height/2);
+  await playerPage.locator('[aria-label="右转"][aria-pressed="true"]').waitFor();
+  await playerPage.mouse.up();
+  await playerPage.locator('[aria-label="右转"][aria-pressed="false"]').waitFor();
+  await playerPage.setViewportSize({width:844,height:390});
+  await playerPage.waitForTimeout(800);
+  await playerPage.screenshot({path:"test-results/kart-phone.png"});
+  await stage.screenshot({path:"test-results/kart-live.png"});
+  await mobile.getByRole("button",{name:/上帝全景/}).click();
+  await stage.getByText("现场直击",{exact:true}).waitFor();
+  await mobile.getByRole("button",{name:/自动导播/}).click();
+  await stage.getByText("现场直击",{exact:true}).waitFor({state:"hidden"});
+  await playerContext.close();
   await mobileContext.close();
   await desktop.close();
   // A real 10k roster stays server-side; names renderer uses a bounded sample.

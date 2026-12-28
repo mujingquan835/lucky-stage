@@ -4,6 +4,7 @@ import App from "./App";
 import "./styles.css";
 import "./campaign.css";
 import "./machine.css";
+import "./arcade-theme.css";
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />

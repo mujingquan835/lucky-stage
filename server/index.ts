@@ -3,6 +3,8 @@ import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { createDb } from "./db.ts";
 import { createApp } from "./app.ts";
+import { verifyKartRoster } from "./domain.ts";
+import { createKartRooms } from "./kart.ts";
 if (existsSync(".env")) process.loadEnvFile(".env");
 const production = process.env.NODE_ENV === "production";
 if (!process.env.ADMIN_PASSWORD) {
@@ -26,15 +28,20 @@ mkdirSync(dataDir, { recursive: true });
 const db = await createDb(
   process.env.DATABASE_URL || resolve(dataDir, "pglite"),
 );
+const kart = createKartRooms({
+  verifyRoster: (activityId, name, identifier) =>
+    verifyKartRoster(db, activityId, name, identifier),
+});
+const appOrigin = process.env.APP_ORIGIN ?? "http://localhost:3000";
 const app = createApp(db, {
   adminUser: process.env.ADMIN_USER ?? "admin",
   adminPassword: process.env.ADMIN_PASSWORD!,
-  appOrigin: process.env.APP_ORIGIN ?? "http://localhost:3000",
+  appOrigin,
   secureCookies: production,
   trustProxy: process.env.TRUST_PROXY === "1",
   uploadDir: resolve(dataDir, "uploads"),
   distDir: resolve("dist"),
-});
+}, kart);
 const server = app.listen(
   Number(process.env.PORT ?? 3000),
   process.env.HOST ?? "127.0.0.1",
@@ -43,11 +50,13 @@ const server = app.listen(
       `活动抽奖服务：http://localhost:${process.env.PORT ?? 3000}（${db.kind}）`,
     ),
 );
+const stopKart = kart.attach(server, new URL(appOrigin).origin);
 let closing = false;
 for (const sig of ["SIGINT", "SIGTERM"] as const)
   process.on(sig, () => {
     if (closing) return;
     closing = true;
+    stopKart();
     const timer = setTimeout(() => process.exit(1), 8000);
     timer.unref();
     server.closeIdleConnections?.();

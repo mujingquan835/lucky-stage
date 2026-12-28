@@ -22,25 +22,33 @@ export function useLiveAudio(config: StageConfig, session?: StageSession) {
     winnerSound = useRef<HTMLAudioElement | null>(null);
   const volume = useRef(config.volume);
   volume.current = Math.max(0, Math.min(1, config.volume));
-  const tone = useCallback((frequency: number, duration = 0.12, delay = 0) => {
-    const c = ctx.current;
-    if (!c || !master.current || c.state !== "running") return;
-    const o = c.createOscillator(),
-      g = c.createGain(),
-      at = c.currentTime + delay;
-    o.type = "sine";
-    o.frequency.value = frequency;
-    g.gain.setValueAtTime(0, at);
-    g.gain.linearRampToValueAtTime(0.16, at + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.001, at + duration);
-    o.connect(g).connect(master.current);
-    o.onended = () => {
-      o.disconnect();
-      g.disconnect();
-    };
-    o.start(at);
-    o.stop(at + duration + 0.02);
-  }, []);
+  const tone = useCallback(
+    (
+      frequency: number,
+      duration = 0.12,
+      delay = 0,
+      wave: OscillatorType = "sine",
+    ) => {
+      const c = ctx.current;
+      if (!c || !master.current || c.state !== "running") return;
+      const o = c.createOscillator(),
+        g = c.createGain(),
+        at = c.currentTime + delay;
+      o.type = wave;
+      o.frequency.value = frequency;
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(wave === "triangle" ? 0.2 : 0.16, at + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, at + duration);
+      o.connect(g).connect(master.current);
+      o.onended = () => {
+        o.disconnect();
+        g.disconnect();
+      };
+      o.start(at);
+      o.stop(at + duration + 0.02);
+    },
+    [],
+  );
   const activate = useCallback(async () => {
     try {
       if (!ctx.current || ctx.current.state === "closed") {
@@ -125,6 +133,8 @@ export function useLiveAudio(config: StageConfig, session?: StageSession) {
     if (!key || !enabled || muted || !session) return;
     const newPhase = key !== seen.current;
     seen.current = key;
+    const isArcade = config.theme !== "double11";
+    const wave: OscillatorType = isArcade ? "triangle" : "sine";
     if (session.phase === "rolling") {
       if (newPhase && config.countdown && session.startedAt) {
         const elapsed = Math.max(
@@ -133,12 +143,19 @@ export function useLiveAudio(config: StageConfig, session?: StageSession) {
         );
         for (let i = 0; i < 3; i++)
           if (i >= elapsed - 0.3)
-            tone(i === 2 ? 880 : 440, 0.14, Math.max(0, i - elapsed));
+            tone(i === 2 ? 988 : 494, 0.14, Math.max(0, i - elapsed), wave);
       }
     }
     if (newPhase && session.phase === "decelerating") {
-      tone(520, 0.14);
-      tone(660, 0.16, 0.2);
+      tone(523, 0.12, 0, wave);
+      tone(659, 0.14, 0.16, wave);
+      tone(784, 0.18, 0.32, wave);
+    }
+    if (newPhase && session.phase === "revealed" && isArcade) {
+      tone(523.25, 0.14, 0, "triangle");
+      tone(659.25, 0.14, 0.09, "triangle");
+      tone(783.99, 0.16, 0.18, "triangle");
+      tone(1046.5, 0.34, 0.28, "triangle");
     }
   }, [
     session?.roundId,
@@ -147,6 +164,7 @@ export function useLiveAudio(config: StageConfig, session?: StageSession) {
     enabled,
     muted,
     config.countdown,
+    config.theme,
     tone,
   ]);
   useEffect(

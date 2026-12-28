@@ -8,6 +8,7 @@ import { api, ApiError } from "./api";
 import { GiftArt, Modal, date } from "./components";
 import PrizeMachine from "./PrizeMachine";
 import PersonRoll, { Portrait } from "./PersonRoll";
+import KartDirectorPanel from "./kart/KartDirectorPanel";
 import Rehearsal from "./Rehearsal";
 import StageCheck from "./StageCheck";
 import { exportResultImage, useLiveAudio } from "./live-support";
@@ -27,6 +28,7 @@ const scenes: { id: Scene; label: string }[] = [
   { id: "welcome", label: "欢迎页" },
   { id: "gifts", label: "礼品墙" },
   { id: "draw", label: "抽奖" },
+  { id: "kart", label: "互动赛车" },
   { id: "winners", label: "中奖墙" },
   { id: "end", label: "结束页" },
 ];
@@ -66,6 +68,7 @@ export default function StageControl({
     [person, setPerson] = useState(""),
     [count, setCount] = useState(1),
     [store, setStore] = useState(""),
+    [department, setDepartment] = useState(""),
     [salesperson, setSalesperson] = useState(""),
     [query, setQuery] = useState(""),
     [plan, setPlan] = useState(""),
@@ -203,6 +206,7 @@ export default function StageControl({
     ...(mode === "single" ? { personId: person } : { count, giftId }),
     scope: {
       ...(salesperson ? { salesperson } : {}),
+      ...(department ? { department } : {}),
       ...(store ? { store } : {}),
     },
     ...(plan ? { planId: plan } : {}),
@@ -217,6 +221,7 @@ export default function StageControl({
     setPerson(saved.personId ?? "");
     setCount(saved.count ?? 1);
     setStore(saved.scope?.store ?? "");
+    setDepartment(saved.scope?.department ?? "");
     setSalesperson(saved.scope?.salesperson ?? "");
     setPlan(saved.planId ?? "");
     setGiftId(saved.giftId ?? "");
@@ -226,13 +231,20 @@ export default function StageControl({
     (p: any) =>
       p.enabled &&
       (!salesperson || p.salesperson === salesperson) &&
+      (!department || (p.department ?? "") === department) &&
       p.remainingChances > 0 &&
       (!store || p.store === store),
   );
-  const options = activity.people.filter((p: any) => (!salesperson || p.salesperson === salesperson) && (!store || p.store === store))
+  const options = activity.people
     .filter(
       (p: any) =>
-        query.trim() && [p.name, p.store].join(" ").includes(query),
+        (!salesperson || p.salesperson === salesperson) &&
+        (!department || (p.department ?? "") === department) &&
+        (!store || p.store === store),
+    )
+    .filter(
+      (p: any) =>
+        query.trim() && [p.name, p.department ?? "", p.store].join(" ").includes(query),
     )
     .slice(0, 200);
   const roundGift = activity.gifts.find((gift: any) => gift.id === giftId && gift.enabled);
@@ -261,6 +273,49 @@ export default function StageControl({
         : winners.length) / 8,
     ),
   );
+  const orderedPlans = [...(view?.plans ?? [])].sort((a, b) => a.order - b.order);
+  const nextPendingPlan = orderedPlans.find((item) => !item.completedRoundId);
+  const selectPlan = (next?: (typeof orderedPlans)[number]) => {
+    setPlan(next?.id ?? "");
+    setAssignments([]);
+    if (next) {
+      setCount(next.count);
+      setGiftId(next.giftId);
+      setStore("");
+      setDepartment("");
+      setSalesperson("");
+    }
+  };
+  async function quickVoidAndRedraw(winner: StageView["rounds"][number]["winners"][number]) {
+    if (disabled || active) return;
+    const reason = window.prompt(
+      `确认将「${winner.personName}」的中奖记录作废（将释放库存与资格）？请输入原因：`,
+      "现场缺席",
+    );
+    if (reason === null) return;
+    if (!reason.trim()) {
+      setError("作废必须填写原因");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await api(`${base}/winners/${winner.id}/void`, "POST", { reason: reason.trim() });
+      await sync();
+      await refreshRef.current();
+      if (winner.giftId) {
+        setMode("batch");
+        setPlan("");
+        setGiftId(winner.giftId);
+        setCount(1);
+      }
+      setNotice(`已作废「${winner.personName}」的记录，库存已释放；已为您切好补抽 1 人参数，可直接开抽`);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   const start = () => {
     if (!validSelection || active || disabled) return;
     if (mode === "batch" && assignedIds.length && !window.confirm(
@@ -401,6 +456,19 @@ export default function StageControl({
           </button>
         ))}
       </nav>
+      {view?.session.scene === "kart" && (
+        <KartDirectorPanel
+          activity={activity}
+          disabled={disabled || active}
+          onSync={async () => {
+            await sync();
+            await refreshRef.current();
+          }}
+          onSwitchToWinners={() =>
+            void command({ action: "scene", scene: "winners" })
+          }
+        />
+      )}
       <div className="host-layout">
         <section className="panel host-selection">
           <h2>设置本轮抽奖</h2>
@@ -422,17 +490,52 @@ export default function StageControl({
           </div>
           <p className="muted">{drawModeLabels[mode].description}</p>
           {mode === "batch" && <div className="host-planned-round">
+            {orderedPlans.length > 0 && (
+              <div className="host-director-queue" aria-label="本场轮次导演队列">
+                <div className="host-director-head">
+                  <b>本场轮次队列（{orderedPlans.filter(p => p.completedRoundId).length}/{orderedPlans.length}）</b>
+                  {onOpenRounds && (
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={active || !!pending}
+                      onClick={onOpenRounds}
+                    >
+                      编辑轮次
+                    </button>
+                  )}
+                </div>
+                <div className="host-round-cards">
+                  {orderedPlans.map((item, idx) => {
+                    const gift = activity.gifts.find((g: any) => g.id === item.giftId);
+                    const done = !!item.completedRoundId;
+                    return (
+                      <button
+                        type="button"
+                        key={item.id}
+                        disabled={disabled || active || done}
+                        className={`host-round-card ${plan === item.id ? "selected" : ""} ${done ? "completed" : ""}`}
+                        onClick={() => selectPlan(item)}
+                      >
+                        <span>
+                          <strong>{idx + 1}. {item.name}</strong>
+                          <small>
+                            {gift?.name ?? "奖项"} · {item.count} 人
+                          </small>
+                        </span>
+                        <span className="host-round-pill">
+                          {done ? "已完成" : plan === item.id ? "已就位" : "待开奖"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <label>选用已保存轮次
               <select value={plan} disabled={disabled || active} onChange={e => {
                 const next = view?.plans.find(item => item.id === e.target.value);
-                setPlan(next?.id ?? "");
-                setAssignments([]);
-                if (next) {
-                  setCount(next.count);
-                  setGiftId(next.giftId);
-                  setStore("");
-                  setSalesperson("");
-                }
+                selectPlan(next);
               }}>
                 <option value="">临时随机抽奖</option>
                 {view?.plans.filter(item => !item.completedRoundId).map(item =>
@@ -442,11 +545,34 @@ export default function StageControl({
             {chosenPlan ? <small>共 {totalCount} 人 · 指定 {assignedIds.length} 人 · 随机 {totalCount - assignedIds.length} 人</small>
               : <small>指定名额在「活动设置 → 抽奖轮次」会前安排。</small>}
             {chosenPlan && !validAssignments && <small role="alert">指定人员当前不在可抽范围，请核对参与资格或调整轮次。</small>}
-            {onOpenRounds && <button type="button" className="text-button" disabled={active || !!pending}
+            {onOpenRounds && !orderedPlans.length && <button type="button" className="text-button" disabled={active || !!pending}
               onClick={onOpenRounds}>管理抽奖轮次</button>}
           </div>}
           <fieldset disabled={disabled || active}>
             <legend>参与范围</legend>
+            <label>
+              部门
+              <select
+                aria-label="按部门筛选范围"
+                value={department}
+                disabled={!!chosenPlan}
+                onChange={(e) => {
+                  setDepartment(e.target.value);
+                  setPerson("");
+                }}
+              >
+                <option value="">全部部门</option>
+                {[
+                  ...new Set<string>(
+                    activity.people
+                      .map((p: any) => p.department ?? "")
+                      .filter(Boolean),
+                  ),
+                ].map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
 
             <label>
               门店
@@ -560,6 +686,31 @@ export default function StageControl({
                 开始抽奖
               </button>
             )}
+            {view?.session.phase === "revealed" &&
+              mode === "batch" &&
+              nextPendingPlan &&
+              plan !== nextPendingPlan.id && (
+                <button
+                  type="button"
+                  className="button full"
+                  disabled={disabled || active}
+                  onClick={() => {
+                    selectPlan(nextPendingPlan);
+                    void command({
+                      action: "prepare",
+                      selection: {
+                        mode: "batch",
+                        planId: nextPendingPlan.id,
+                        giftId: nextPendingPlan.giftId,
+                        count: nextPendingPlan.count,
+                        scope: {},
+                      },
+                    });
+                  }}
+                >
+                  一键就位下一轮：{nextPendingPlan.name}（{nextPendingPlan.count} 人）
+                </button>
+              )}
             <div>
               <button
                 className="button small"
@@ -592,7 +743,7 @@ export default function StageControl({
                 ? "好运正在转动"
                 : view?.session.phase === "decelerating"
                   ? "即将揭晓"
-                  : "幸运现场 · 抽奖大屏"}
+                  : `${view?.name || "幸运现场"} · 实时预览`}
             </b>
             <span>
               {view?.preview?.personName ||
@@ -601,7 +752,7 @@ export default function StageControl({
             </span>
           </div>
           {view && ((usesPortraits(view) && view.session.phase !== "revealed") || (mode === "batch" && !active && view.session.phase !== "revealed"))
-            ? <PersonRoll people={active ? view.participants : eligible.slice(0, 5)} running={!!active} masked={false} />
+            ? <PersonRoll people={active ? view.participants : eligible.slice(0, 5)} running={!!active} masked={false} phase={view.session.phase} theme={configs.theme ?? "arcade"} />
             : view && !usesPortraits(view) && <PrizeMachine
             key={`${view.session.roundId ?? "ready"}-${view.session.replay}`}
             gifts={view.session.selection?.giftId ? view.gifts.filter(g => g.id === view.session.selection?.giftId) : view.gifts.filter(g => g.singleEnabled)}
@@ -617,10 +768,9 @@ export default function StageControl({
                   <thead>
                     <tr>
                       <th>姓名</th>
-                      
-                      <th>门店</th>
+                      <th>部门 / 门店</th>
                       <th>中奖礼品</th>
-                      <th>领取状态</th>
+                      <th>状态 / 操作</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -632,10 +782,27 @@ export default function StageControl({
                       .map((w) => (
                         <tr key={w.id}>
                           <td>{usesPortraits(view) && w.personPhoto && <Portrait key={w.personPhoto} name={w.personName} photo={w.personPhoto} />}{w.personName}</td>
-                          
-                          <td>{w.store || "—"}</td>
+                          <td>{[w.department, w.store].filter(Boolean).join(" · ") || "—"}</td>
                           <td>{w.giftName}</td>
-                          <td>{w.claimed ? "已领取" : "待领取"}</td>
+                          <td>
+                            {w.claimed ? (
+                              "已领取"
+                            ) : (
+                              <>
+                                待领取{" "}
+                                {!wall && !activity.archived && (
+                                  <button
+                                    type="button"
+                                    className="text-button"
+                                    disabled={disabled || active}
+                                    onClick={() => void quickVoidAndRedraw(w)}
+                                  >
+                                    缺席作废
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </td>
                         </tr>
                       ))}
                   </tbody>
@@ -650,6 +817,7 @@ export default function StageControl({
           </div>
           <Confetti
             trigger={!!configs.celebrate && view?.session.phase === "revealed"}
+            theme={configs.theme ?? "arcade"}
           />
           <div className="host-review">
             <button

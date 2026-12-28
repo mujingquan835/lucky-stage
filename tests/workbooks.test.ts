@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import JSZip from "jszip";
 import ExcelJS from "exceljs";
-import { template, parseWorkbook } from "../server/workbooks.ts";
+import { template, annualTemplate, parseWorkbook } from "../server/workbooks.ts";
 test("所有有数据的工作表都按表头读取并保留来源", async () => {
   const book = new ExcelJS.Workbook();
   const a = book.addWorksheet("一区");
@@ -52,4 +52,27 @@ test('部门列优先，部门工作表名作为缺省部门', async () => {
   const c = book.addWorksheet('其他'); c.addRow(['姓名','电话','门店名称']); c.addRow(['王五','003','门店']);
   const rows = await parseWorkbook(Buffer.from(await book.xlsx.writeBuffer()));
   assert.deepEqual(rows.map(r => r.department), ['一部','二部','']);
+});
+test("年会员工表无需门店列且支持部门/工号/别名表头", async () => {
+  const book = new ExcelJS.Workbook();
+  const ws = book.addWorksheet("研发中心");
+  ws.addRow(["员工姓名", "工号", "所属部门", "照片"]);
+  ws.addRow(["林小满", "EMP-001", "AI 研发部", "lin.jpg"]);
+  ws.addRow(["陈大明", "EMP-002", "设计部", ""]);
+  const rows = await parseWorkbook(Buffer.from(await book.xlsx.writeBuffer()));
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows[0], {
+    name: "林小满",
+    company: "",
+    phone: "EMP-001",
+    store: "",
+    salesperson: "",
+    department: "AI 研发部",
+    photoFilename: "lin.jpg",
+    sheet: "研发中心",
+    row: 2,
+  });
+  const tplRows = await parseWorkbook(await annualTemplate());
+  assert.equal(tplRows.length, 1);
+  assert.equal(tplRows[0].department, "产品研发部");
 });

@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import type { state } from "../../server/domain";
-import type { StageView } from "../../shared/stage";
+import { stageThemeLabels, type StageTheme, type StageView } from "../../shared/stage";
 import { api, upload } from "./api";
 import { Icon } from "./components";
 import RoundSettings from "./RoundSettings";
@@ -55,6 +55,8 @@ function SettingsForm({ activity, refresh, stage = false }: {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [removeMusic, setRemoveMusic] = useState(false);
+  const [removeHero, setRemoveHero] = useState(false);
+  const [removeBackground, setRemoveBackground] = useState(false);
   const [savedRevision, setSavedRevision] = useState(0);
   const path = "/activities/" + activity.id;
   const config = activity.stageConfig;
@@ -69,20 +71,46 @@ function SettingsForm({ activity, refresh, stage = false }: {
       if (!stage) {
         await api(path, "PATCH", { name: form.get("name"), subtitle: form.get("subtitle") });
       } else {
+        const hero = form.get("heroImage") as File;
         const background = form.get("background") as File;
         const brand = form.get("brandImage") as File;
         const music = form.get("music") as File;
-        const images = await Promise.all([background.size ? upload(background) : undefined, brand.size ? upload(brand) : undefined]);
+        const images = await Promise.all([
+          hero?.size ? upload(hero) : undefined,
+          background?.size ? upload(background) : undefined,
+          brand?.size ? upload(brand) : undefined,
+        ]);
+        const heroUrl = images[0] ?? (removeHero ? "" : undefined);
+        const bgUrl = images[1] ?? (removeBackground ? "" : undefined);
         const musicUrl = music.size ? (await api<{ url: string }>("/audio", "POST", music)).url : removeMusic ? "" : undefined;
         const view = await api<StageView>(path + "/host-stage");
         await api(path + "/stage-command", "POST", {
           requestId: crypto.randomUUID(), expectedVersion: view.session.version, action: "config",
-          config: { welcomeText: form.get("welcome"), endText: form.get("end"), countdown: form.has("countdown"),
-            celebrate: form.has("celebrate"), volume: Number(form.get("volume")), ...(musicUrl !== undefined ? { music: musicUrl } : {}) },
-          display: { color: form.get("color"), showCompany: form.has("showCompany"), showStore: form.has("showStore"),
-            ...(images[0] ? { background: images[0] } : {}), ...(images[1] ? { brandImage: images[1] } : {}) },
+          config: {
+            theme: (form.get("theme") as StageTheme) || "arcade",
+            brandText: String(form.get("brandText") ?? ""),
+            welcomeText: form.get("welcome"),
+            endText: form.get("end"),
+            countdown: form.has("countdown"),
+            celebrate: form.has("celebrate"),
+            maskNames: form.has("maskNames"),
+            showDepartment: form.has("showDepartment"),
+            showStageTitle: form.has("showStageTitle"),
+            volume: Number(form.get("volume")),
+            ...(musicUrl !== undefined ? { music: musicUrl } : {}),
+          },
+          display: {
+            color: form.get("color"),
+            showCompany: form.has("showCompany"),
+            showStore: form.has("showStore"),
+            ...(heroUrl !== undefined ? { heroImage: heroUrl } : {}),
+            ...(bgUrl !== undefined ? { background: bgUrl } : {}),
+            ...(images[2] ? { brandImage: images[2] } : {}),
+          },
         });
         setRemoveMusic(false);
+        setRemoveHero(false);
+        setRemoveBackground(false);
       }
       await refresh();
       setSavedRevision(value => value + 1);
@@ -101,14 +129,52 @@ function SettingsForm({ activity, refresh, stage = false }: {
       <fieldset disabled={activity.archived || busy}>
         {stage ? <>
           <div className="settings-group">
-            <h3>画面与信息</h3>
+            <h3>主题风格与画面</h3>
             <div className="form-grid">
-              <label>大屏背景图<input type="file" name="background" accept="image/png,image/jpeg,image/webp" />
-                {activity.background && <img className="upload-preview" src={activity.background} alt="当前背景" />}</label>
-              <label>品牌图片<input type="file" name="brandImage" accept="image/png,image/jpeg,image/webp" />
+              <label>视觉主题
+                <select name="theme" defaultValue={config.theme ?? "arcade"}>
+                  {(Object.keys(stageThemeLabels) as StageTheme[]).map(key => (
+                    <option key={key} value={key}>{stageThemeLabels[key].name}</option>
+                  ))}
+                </select>
+                <small>电玩动漫主题专为年会大屏设计，高对比霓虹视觉；也可切回经典双11主题。</small>
+              </label>
+              <label>大屏品牌标语
+                <input name="brandText" maxLength={80} defaultValue={config.brandText ?? ""} placeholder="留空使用主题默认标语（如：2026 年度盛典）" />
+              </label>
+              <label>① 开场主视觉 KV（大屏主页纯净全屏 & 后台概览主图）
+                <input type="file" name="heroImage" accept="image/png,image/jpeg,image/webp" />
+                <small>推荐 16:9 完整主视觉海报；欢迎页将 100% 无遮挡纯净展示。</small>
+                {activity.heroImage && (
+                  <>
+                    <img className="upload-preview" src={activity.heroImage} alt="当前开场主视觉" />
+                    <label className="settings-switch">
+                      <b>移除已上传开场主视觉（恢复主题默认）</b>
+                      <input type="checkbox" checked={removeHero} onChange={e => setRemoveHero(e.target.checked)} />
+                    </label>
+                  </>
+                )}
+              </label>
+              <label>② 抽奖舞台底图（抽奖 / 礼品墙 / 中奖墙背景）
+                <input type="file" name="background" accept="image/png,image/jpeg,image/webp" />
+                <small>推荐中间留空的深色舞台图；留空时将自动柔焦压暗主视觉或使用主题舞台底图。</small>
+                {activity.background && (
+                  <>
+                    <img className="upload-preview" src={activity.background} alt="当前舞台底图" />
+                    <label className="settings-switch">
+                      <b>移除已上传舞台底图</b>
+                      <input type="checkbox" checked={removeBackground} onChange={e => setRemoveBackground(e.target.checked)} />
+                    </label>
+                  </>
+                )}
+              </label>
+              <label>品牌 Logo 图片<input type="file" name="brandImage" accept="image/png,image/jpeg,image/webp" />
                 {activity.brandImage && <img className="upload-preview" src={activity.brandImage} alt="当前品牌图片" />}</label>
               <label>活动主色<input type="color" name="color" defaultValue={activity.color} /></label>
             </div>
+            <label className="settings-switch"><b>功能页顶部显示活动大标题（底图自带标题时可关闭）</b><input type="checkbox" name="showStageTitle" defaultChecked={config.showStageTitle ?? true} /></label>
+            <label className="settings-switch"><b>大屏对姓名打码（年会建议关闭以展示全名）</b><input type="checkbox" name="maskNames" defaultChecked={config.maskNames ?? true} /></label>
+            <label className="settings-switch"><b>大屏展示部门名称</b><input type="checkbox" name="showDepartment" defaultChecked={config.showDepartment ?? true} /></label>
             <label className="settings-switch"><b>大屏展示公司名称</b><input type="checkbox" name="showCompany" defaultChecked={activity.showCompany} /></label>
             <label className="settings-switch"><b>大屏展示门店名称</b><input type="checkbox" name="showStore" defaultChecked={activity.showStore} /></label>
           </div>

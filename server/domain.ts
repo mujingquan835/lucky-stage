@@ -83,7 +83,7 @@ export type Round = {
   scope?: Scope;
   planId?: string;
   planName?: string;
-  source?: "self";
+  source?: "self" | "kart";
   selfRequestId?: string;
   selfRevealAt?: string;
   receipt?: RoundReceipt;
@@ -99,6 +99,7 @@ export type Activity = {
   name: string;
   subtitle: string;
   brandImage: string;
+  heroImage?: string;
   background: string;
   color: string;
   allowRepeat: boolean;
@@ -122,6 +123,7 @@ export type Activity = {
     participants: {
       id: string;
       name: string;
+      department?: string;
       company: string;
       store: string;
       photo?: string;
@@ -213,23 +215,46 @@ export async function mutate<T>(
   });
 }
 export async function createActivity(db: Db, input: any): Promise<Activity> {
+  const isAnnual = input.preset === "annual";
+  const theme = input.theme === "double11" || input.theme === "arcade"
+    ? input.theme
+    : input.preset === "double11"
+      ? "double11"
+      : "arcade";
+  const stageConfig = {
+    ...defaultStageConfig(),
+    theme,
+    ...(isAnnual
+      ? {
+          maskNames: false,
+          showDepartment: true,
+          welcomeText: "全员高能集结 · 超级大奖即将开启",
+          endText: "年度盛典圆满通关 · 明年再战",
+        }
+      : {}),
+  };
   const a: Activity = {
     id: randomUUID(),
     name: required(input.name, "活动名称", 80),
-    subtitle: "让每一份幸运，都有回响",
+    subtitle: input.subtitle !== undefined
+      ? text(input.subtitle, 120)
+      : isAnnual
+        ? "电玩狂欢之夜 · 全员高能开奖"
+        : "让每一份幸运，都有回响",
     brandImage: "",
+    heroImage: "",
     background: "",
-    color: "#b82935",
+    color: theme === "arcade" ? "#00f0ff" : "#b82935",
     allowRepeat:
       input.allowRepeat === undefined ? false : bool(input.allowRepeat),
     showCompany: true,
-    showStore: true,
+    showStore: !isAnnual,
     archived: false,
     createdAt: now(),
     people: [],
     gifts: [],
     rounds: [],
-    stageConfig: defaultStageConfig(),
+    stageConfig,
     stageSession: defaultStageSession(),
     roundPlans: [],
     stageOps: [],
@@ -263,9 +288,15 @@ export async function listActivities(db: Db) {
 }
 const activeWinners = (a: Activity) =>
   a.rounds.flatMap((r) => r.winners).filter((w) => !w.voided);
+const chanceWinners = (a: Activity) =>
+  a.rounds
+    .filter((r) => r.source !== "kart")
+    .flatMap((r) => r.winners)
+    .filter((w) => !w.voided);
 export const remaining = (a: Activity, g: Gift) =>
   g.total - activeWinners(a).filter((w) => w.giftId === g.id).length;
-export const usedChances = (a: Activity, personId: string) => activeWinners(a).filter(w => w.personId === personId).length;
+export const usedChances = (a: Activity, personId: string) =>
+  chanceWinners(a).filter((w) => w.personId === personId).length;
 export const chancesLeft = (a: Activity, p: Person) => Math.max(0, (p.drawChances ?? 1) - usedChances(a, p.id));
 export const eligible = (a: Activity) => a.people.filter(p => p.enabled && chancesLeft(a, p) > 0);
 function validateChances(value: unknown) {
@@ -273,7 +304,7 @@ function validateChances(value: unknown) {
   return value as number;
 }
 function summary(a: Activity) {
-  const won = activeWinners(a);
+  const won = chanceWinners(a);
   const used = new Map<string, number>();
   for (const w of won) used.set(w.personId, (used.get(w.personId) ?? 0) + 1);
   const peopleStats = {
@@ -357,6 +388,7 @@ export function applyActivityDisplay(a: Activity, input: Record<string, unknown>
       throw new AppError("颜色值无效");
     a.color = input.color;
   }
+  if (input.heroImage !== undefined) a.heroImage = image(input.heroImage);
   if (input.background !== undefined) a.background = image(input.background);
   if (input.brandImage !== undefined) a.brandImage = image(input.brandImage);
 }
@@ -394,6 +426,7 @@ export async function copyActivity(db: Db, id: string, name: string) {
     "subtitle",
     "color",
     "brandImage",
+    "heroImage",
     "background",
     "showCompany",
     "showStore",
@@ -709,6 +742,7 @@ export function normalizeScope(input: any): Scope {
     throw new AppError("参与范围无效");
   const scope: Scope = {};
   if (input.salesperson !== undefined) scope.salesperson = text(input.salesperson, 80);
+  if (input.department !== undefined) scope.department = text(input.department, 80);
   if (input.company !== undefined) scope.company = text(input.company);
   if (input.store !== undefined) scope.store = text(input.store);
   if (input.checkedInOnly !== undefined)
@@ -718,6 +752,7 @@ export function normalizeScope(input: any): Scope {
 export function matchesScope(p: Person, scope: Scope) {
   return (
     (!scope.salesperson || p.salesperson === scope.salesperson) &&
+    (!scope.department || p.department === scope.department) &&
     (!scope.company || p.company === scope.company) &&
     (!scope.store || p.store === scope.store) &&
     (!scope.checkedInOnly || p.checkedIn === true)
@@ -964,6 +999,7 @@ export async function stageState(db: Db, id: string) {
     subtitle: a.subtitle,
     color: a.color,
     brandImage: a.brandImage,
+    heroImage: a.heroImage ?? "",
     background: a.background,
     showCompany: a.showCompany,
     showStore: a.showStore,
@@ -996,5 +1032,182 @@ export async function increaseGift(
     g.total += Number(amount);
     audit(a, "增加礼品数量", `${g.name} +${amount}`);
     return { total: g.total, remaining: remaining(a, g) };
+  });
+}
+
+export async function verifyKartRoster(
+  db: Db,
+  activityId: string,
+  rawName: string,
+  rawIdentifier?: string,
+): Promise<
+  | { ok: true; personId: string; name: string; department: string }
+  | { ok: false; error: string }
+> {
+  let a: Activity;
+  try {
+    a = await readActivity(db, activityId);
+  } catch {
+    return { ok: false, error: "活动不存在或已失效" };
+  }
+  const name = rawName.trim();
+  const identifier = rawIdentifier?.trim() ?? "";
+  const enabledPeople = a.people.filter((p) => p.enabled);
+  const byName = enabledPeople.filter((p) => p.name === name);
+  if (!byName.length) {
+    return { ok: false, error: "未在活动名单中找到该姓名，请核对后重试" };
+  }
+  if (byName.length === 1) {
+    const p = byName[0];
+    if (
+      identifier &&
+      p.phone !== identifier &&
+      !(identifier.length >= 4 && p.phone.endsWith(identifier))
+    ) {
+      return { ok: false, error: "手机号/工号与姓名不匹配，请核对后重试" };
+    }
+    return {
+      ok: true,
+      personId: p.id,
+      name: p.name,
+      department: p.department || p.store || "",
+    };
+  }
+  if (!identifier) {
+    return {
+      ok: false,
+      error: "名单中存在同名员工，请输入手机号/工号（或后4位）核验",
+    };
+  }
+  const matched = byName.filter(
+    (p) =>
+      p.phone === identifier ||
+      (identifier.length >= 4 && p.phone.endsWith(identifier)),
+  );
+  if (matched.length === 1) {
+    const p = matched[0];
+    return {
+      ok: true,
+      personId: p.id,
+      name: p.name,
+      department: p.department || p.store || "",
+    };
+  }
+  if (matched.length > 1) {
+    return { ok: false, error: "匹配到多位同名员工，请输入完整手机号或工号" };
+  }
+  return { ok: false, error: "手机号/工号与姓名不匹配，请核对后重试" };
+}
+
+export async function awardKartWinners(
+  db: Db,
+  id: string,
+  input: {
+    requestId: string;
+    roomCode: string;
+    raceSeq: number;
+    giftId: string;
+    personIds: string[];
+  },
+): Promise<RoundReceipt> {
+  const reqId = required(input.requestId, "发奖请求标识", 100);
+  if (reqId.length < 8) throw new AppError("请求标识至少 8 个字符");
+  const giftId = required(input.giftId, "奖品", 100);
+  if (
+    !Array.isArray(input.personIds) ||
+    input.personIds.length < 1 ||
+    input.personIds.length > 10
+  )
+    throw new AppError("获奖人数须为 1–10 人");
+  const uniqueIds = [...new Set(input.personIds)];
+  if (uniqueIds.length !== input.personIds.length)
+    throw new AppError("获奖名单存在重复人员");
+
+  const fp = createHash("sha256")
+    .update(
+      JSON.stringify({
+        kind: "kart-award",
+        roomCode: input.roomCode,
+        raceSeq: input.raceSeq,
+        giftId,
+        personIds: uniqueIds,
+      }),
+    )
+    .digest("hex");
+
+  return db.transaction(async (sql) => {
+    const a = await readActivity(sql, id, true);
+    if (a.stageOps.some((o) => o.requestId === reqId))
+      throw new AppError("请求标识已被舞台操作使用", 409);
+    const old = a.rounds.find((r) => r.requestId === reqId);
+    if (old) {
+      if (old.fingerprint !== fp)
+        throw new AppError("请求标识已被其他参数使用", 409);
+      return old.receipt!;
+    }
+    advanceStage(a);
+    if (stageIsActive(a))
+      throw new AppError("抽奖正在进行中，请先完成揭晓后再发放赛车奖品");
+    if (a.archived) throw new AppError("活动已归档，只能查看");
+    if (
+      a.stageSession.kart?.code === input.roomCode &&
+      a.stageSession.kart.awardedRaceSeq === input.raceSeq &&
+      a.stageSession.kart.awardedRoundId
+    ) {
+      throw new AppError("本局卡丁车奖品已发放，如需再次发奖请开新一局", 409);
+    }
+
+    const g = a.gifts.find((item) => item.id === giftId && item.enabled);
+    if (!g) throw new AppError("请选择启用的礼品");
+    if (remaining(a, g) < uniqueIds.length)
+      throw new AppError(
+        `礼品「${g.name}」剩余库存不足（剩 ${remaining(a, g)} 份，需发 ${uniqueIds.length} 份）`,
+      );
+
+    const winners: Winner[] = uniqueIds.map((pid) => {
+      const p = a.people.find((item) => item.id === pid && item.enabled);
+      if (!p) throw new AppError("获奖员工不在当前活动启用名单中");
+      return {
+        ...(p.photo ? { personPhoto: p.photo } : {}),
+        id: randomUUID(),
+        personId: p.id,
+        personName: p.name,
+        department: p.department ?? "",
+        salesperson: p.salesperson ?? "",
+        company: p.company,
+        store: p.store,
+        phone: p.phone,
+        giftId: g.id,
+        giftName: g.name,
+        giftImage: g.image,
+        voided: false,
+      };
+    });
+
+    const r: Round = {
+      id: randomUUID(),
+      requestId: reqId,
+      mode: "batch",
+      source: "kart",
+      planName: "卡丁车极速争霸",
+      createdAt: now(),
+      fingerprint: fp,
+      winners,
+    };
+    const { fingerprint: _, ...receipt } = r;
+    r.receipt = structuredClone(receipt);
+    a.rounds.unshift(r);
+    if (a.stageSession.kart?.code === input.roomCode) {
+      a.stageSession.kart.awardedRoundId = r.id;
+      a.stageSession.kart.awardedRaceSeq = input.raceSeq;
+    }
+    a.stageSession.version++;
+    audit(
+      a,
+      "卡丁车竞技发奖",
+      `${g.name} / ${winners.map((w) => w.personName).join("、")} / 房间 ${input.roomCode}`,
+    );
+    await persist(sql, a);
+    return receipt;
   });
 }

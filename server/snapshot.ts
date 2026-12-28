@@ -8,6 +8,7 @@ function imageNames(activities: Activity[]) {
   const names = new Set<string>();
   for (const a of activities) {
     const images = [
+      a.heroImage,
       a.background,
       a.brandImage,
       ...a.gifts.map((g) => g.image),

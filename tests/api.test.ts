@@ -64,7 +64,7 @@ test("后台登录、来源保护、名单礼品、导入导出、图片、归�
     cookie = r.headers.get("set-cookie")!.split(";")[0];
     const library = await (await req("/gift-library")).json() as {name:string; image:string}[];
     assert.equal(library.length, 10);
-    assert.ok(library.some(g => g.name === "桌面暖风机"));
+    assert.ok(library.some(g => g.name === "小米电暖气"));
     assert.equal((await fetch(`http://127.0.0.1:${port}${library[0].image}`, {headers: {cookie}})).status, 200);
     assert.equal((await req("/gift-library/images/999")).status, 404);
     assert.equal(

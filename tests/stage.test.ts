@@ -507,3 +507,64 @@ test("30秒到期后旧版本命令返回409时，自动揭晓状态仍持久化
     await db.close();
   }
 });
+
+test("年会电玩主题预设、部门范围抽奖与舞台主题配置校验", async () => {
+  const { db } = await setup();
+  try {
+    const annual = await createActivity(db, {
+      name: "2026 电玩年会盛典",
+      preset: "annual",
+    });
+    assert.equal(annual.stageConfig.theme, "arcade");
+    assert.equal(annual.stageConfig.maskNames, false);
+    assert.equal(annual.stageConfig.showDepartment, true);
+
+    await addPeople(db, annual.id, [
+      { name: "研发甲", phone: "EMP-101", department: "研发部" },
+      { name: "研发乙", phone: "EMP-102", department: "研发部" },
+      { name: "市场丙", phone: "EMP-103", department: "市场部" },
+    ]);
+    const gift = await saveGift(db, annual.id, { name: "PS5 Pro", total: 5 });
+
+    await command(db, annual.id, "config", {
+      config: {
+        theme: "arcade",
+        maskNames: false,
+        showDepartment: true,
+        showStageTitle: false,
+        brandText: "2026 年度高能盛典",
+      },
+      display: {
+        heroImage: "/api/images/11111111-1111-4111-8111-111111111111.webp",
+      },
+    });
+    await assert.rejects(
+      command(db, annual.id, "config", { config: { theme: "unknown" as any } }),
+      /主题风格无效/,
+    );
+
+    await command(db, annual.id, "start", {
+      selection: {
+        mode: "batch",
+        giftId: gift.id,
+        count: 2,
+        scope: { department: "研发部" },
+      },
+    });
+    await command(db, annual.id, "stop");
+    const stage = await getStage(db, annual.id);
+    assert.equal(stage.config.brandText, "2026 年度高能盛典");
+    assert.equal(stage.config.showStageTitle, false);
+    assert.equal(
+      stage.heroImage,
+      "/api/images/11111111-1111-4111-8111-111111111111.webp",
+    );
+    assert.equal(stage.currentRound?.winners.length, 2);
+    assert.ok(
+      stage.currentRound?.winners.every((w) => w.department === "研发部"),
+    );
+    assert.ok(!JSON.stringify(stage).includes("EMP-101"));
+  } finally {
+    await db.close();
+  }
+});

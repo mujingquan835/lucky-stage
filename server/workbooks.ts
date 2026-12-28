@@ -2,6 +2,15 @@ import ExcelJS from "exceljs";
 import { inflateRawSync } from "node:zlib";
 import { AppError } from "./domain.ts";
 const headers = ["姓名", "公司", "电话", "门店名称", "对应销售", "部门", "照片文件名"];
+const headerAliases: Record<string, string[]> = {
+  姓名: ["姓名", "员工姓名", "名字"],
+  公司: ["公司", "所属公司"],
+  电话: ["电话", "手机号", "手机", "联系电话", "工号", "员工工号"],
+  门店名称: ["门店名称", "门店"],
+  对应销售: ["对应销售", "销售"],
+  部门: ["部门", "所属部门", "一级部门", "中心", "团队"],
+  照片文件名: ["照片文件名", "照片", "头像文件名"],
+};
 export async function workbook(columns: string[], rows: (string | number)[][]) {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("活动名单");
@@ -23,6 +32,10 @@ export async function workbook(columns: string[], rows: (string | number)[][]) {
 export const template = () =>
   workbook(headers.filter(h => h !== "公司"), [
     ["示例参与者", "13800000000", "示例门店（请替换此行）", "示例销售", "示例部门"],
+  ]);
+export const annualTemplate = () =>
+  workbook(["姓名", "部门", "电话", "照片文件名"], [
+    ["示例员工", "产品研发部", "13800000000", "zhangsan.jpg"],
   ]);
 function checkZip(buffer: Buffer) {
   const invalid = () => {
@@ -125,11 +138,15 @@ export async function parseWorkbook(buffer: Buffer, photosOnly = false) {
     throw new AppError(`工作表 ${ws.name} 超过 10000 行或列数过多`);
   const first = ws.getRow(1);
   const cols = headers.map((h) => {
+    const aliases = headerAliases[h] ?? [h];
     let index = 0;
-    first.eachCell((c, i) => {
-      if (c.text.trim() === h) index = i;
-    });
-    const requiredHeaders = photosOnly ? ["姓名", "电话", "照片文件名"] : ["姓名", "电话", "门店名称"];
+    for (const alias of aliases) {
+      first.eachCell((c, i) => {
+        if (!index && c.text.trim() === alias) index = i;
+      });
+      if (index) break;
+    }
+    const requiredHeaders = photosOnly ? ["姓名", "电话", "照片文件名"] : ["姓名", "电话"];
     if (!index && requiredHeaders.includes(h)) throw new AppError(`工作表 ${ws.name} 缺少列：${h}`);
     return index;
   });

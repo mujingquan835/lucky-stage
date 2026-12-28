@@ -1,5 +1,5 @@
 import { maskText as mask } from "../../shared/self-service";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import { GiftArt, Icon } from "./components";
 import PrizeMachine, { PrizePool } from "./PrizeMachine";
@@ -11,13 +11,16 @@ import {
   type StageWinner,
 } from "../../shared/stage";
 import { exportResultImage, useLiveAudio } from "./live-support";
-import { Confetti } from "./LiveEffects";
+import { ArcadeCountdown, Confetti } from "./LiveEffects";
 import "./stage-v2.css";
+
+const StageKartArena = lazy(() => import("./kart/StageKartArena"));
 
 const sceneLabels = {
   welcome: "欢迎来宾",
   gifts: "本场好礼",
   draw: "幸运抽奖",
+  kart: "互动赛车",
   winners: "幸运荣誉墙",
   end: "感谢相聚",
 };
@@ -28,6 +31,7 @@ export default function Stage({ id }: { id: string }) {
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [toolsVisible, setToolsVisible] = useState(true);
+  const [headerAutoHidden, setHeaderAutoHidden] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [connectedAt, setConnectedAt] = useState(0);
   const [clockOffset, setClockOffset] = useState(0);
@@ -126,6 +130,30 @@ export default function Stage({ id }: { id: string }) {
     return () => window.removeEventListener("keydown", handler);
   }, [audio.toggleMute]);
 
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const scheduleHide = () => {
+      if (timer) clearTimeout(timer);
+      if (document.fullscreenElement) {
+        timer = setTimeout(() => setHeaderAutoHidden(true), 3200);
+      } else {
+        setHeaderAutoHidden(false);
+      }
+    };
+    const onMove = () => {
+      setHeaderAutoHidden(false);
+      scheduleHide();
+    };
+    const onFs = () => scheduleHide();
+    document.addEventListener("fullscreenchange", onFs);
+    window.addEventListener("mousemove", onMove);
+    return () => {
+      if (timer) clearTimeout(timer);
+      document.removeEventListener("fullscreenchange", onFs);
+      window.removeEventListener("mousemove", onMove);
+    };
+  }, []);
+
   const session = view?.session;
   const phase = session?.phase ?? "idle";
   const scene = session?.scene ?? "welcome";
@@ -167,6 +195,22 @@ export default function Stage({ id }: { id: string }) {
     : undefined;
   const connectionLost = !!error || (!!connectedAt && now - connectedAt > 5000);
   const stageName = view?.name ?? "正在连接活动…";
+  const theme = config.theme ?? "arcade";
+  const maskNames = config.maskNames ?? true;
+  const displayName = (name: string) => (maskNames ? mask(name) : name);
+  const heroImageUrl =
+    view?.heroImage ||
+    (theme === "arcade" ? "/themes/arcade/hero-kv.webp" : "");
+  const pureHeroWelcome = scene === "welcome" && Boolean(heroImageUrl);
+  const useHeroAmbient =
+    !pureHeroWelcome && !view?.background && Boolean(view?.heroImage);
+  const showStageTitle = !pureHeroWelcome && config.showStageTitle !== false;
+  const brandLabel =
+    config.brandText?.trim() ||
+    (theme === "double11" ? "燃动双11" : "LUCKY ARCADE · 年度盛典");
+  const footerBrand =
+    config.brandText?.trim() ||
+    (theme === "double11" ? "幸运现场 · 经典主题" : stageName);
   const pendingSeconds =
     session?.deadline && phase === "rolling"
       ? Math.max(
@@ -177,30 +221,69 @@ export default function Stage({ id }: { id: string }) {
 
   return (
     <div
-      className={`stage stage-v2 scene-${scene} phase-${phase}`}
+      className={`stage stage-v2 theme-${theme} scene-${scene} phase-${phase}${pureHeroWelcome ? " pure-hero-welcome" : ""}${useHeroAmbient ? " has-hero-ambient" : ""}`}
       data-scene={scene}
       data-phase={phase}
+      data-theme={theme}
+      data-hero-mode={pureHeroWelcome ? "pure" : "stage"}
       style={
         {
-          "--event-color": view?.color ?? "#ff4b2d",
-          ...(view?.background
+          "--event-color": view?.color ?? (theme === "arcade" ? "#00f0ff" : "#ff4b2d"),
+          ...(!pureHeroWelcome && view?.background
             ? {
-                backgroundImage: `linear-gradient(0deg,rgba(11,69,105,.18),rgba(54,170,241,.05)),url(${view.background})`,
+                backgroundImage:
+                  theme === "arcade"
+                    ? `linear-gradient(180deg,rgba(9,12,34,.52),rgba(13,14,42,.68)),url(${view.background})`
+                    : `linear-gradient(0deg,rgba(11,69,105,.18),rgba(54,170,241,.05)),url(${view.background})`,
               }
             : {}),
         } as any
       }
     >
-      {phase === "revealed" && scene === "draw" && config.celebrate && (
-        <Confetti key={`${session?.roundId}-${session?.replay}`} trigger />
+      {pureHeroWelcome && (
+        <img
+          className="stage-hero-full"
+          src={heroImageUrl}
+          alt={stageName}
+          data-testid="stage-pure-hero"
+        />
       )}
-      <header className="stage-header v2-header">
-        {view?.brandImage ? (
+      {useHeroAmbient && (
+        <div
+          className="stage-ambient-blur"
+          aria-hidden="true"
+          style={{ backgroundImage: `url(${view!.heroImage})` }}
+        />
+      )}
+      <div
+        className="stage-top-sensor"
+        onMouseEnter={() => setHeaderAutoHidden(false)}
+      />
+      {phase === "rolling" && scene === "draw" && countdown > 0 && countdown <= 3 && (
+        <ArcadeCountdown value={countdown} theme={theme} />
+      )}
+      {phase === "revealed" && scene === "draw" && config.celebrate && (
+        <Confetti
+          key={`${session?.roundId}-${session?.replay}`}
+          trigger
+          theme={theme}
+        />
+      )}
+      <header
+        className={`stage-header v2-header ${headerAutoHidden ? "tools-auto-hidden" : ""} ${pureHeroWelcome ? "pure-hero-header" : ""}`}
+      >
+        {pureHeroWelcome ? (
+          <div className="pure-hero-badges">
+            {view?.testMode && (
+              <strong className="stage-test-label">【测试模式】</strong>
+            )}
+          </div>
+        ) : view?.brandImage ? (
           <img src={view.brandImage} alt="活动品牌" />
         ) : (
           <span className="stage-brand">
             <Icon name="spark" />
-            燃动双11
+            {brandLabel}
           </span>
         )}
         <div className="v2-tools-wrap">
@@ -264,12 +347,54 @@ export default function Stage({ id }: { id: string }) {
             `${error || "与后台暂时失去连接"}，正在恢复；已保存结果不会丢失。`}
         </div>
       )}
-      <div className="stage-title v2-title">
-        <img className="stage-title-art" src="/campaign/stage-title-v4.png" alt="燃动双11 超级豪礼抽不停" />
-        {view?.testMode && <strong className="stage-test-label">【测试模式】</strong>}
-      </div>
+      {showStageTitle && (
+        <div className="stage-title v2-title">
+          {theme === "double11" ? (
+            <img
+              className="stage-title-art"
+              src="/campaign/stage-title.png"
+              alt="幸运现场"
+            />
+          ) : (
+            <div className="arcade-title-banner">
+              <span className="arcade-title-kicker">{brandLabel}</span>
+              <h1 className="arcade-title-main">{stageName}</h1>
+              {view?.subtitle && <p className="arcade-title-sub">{view.subtitle}</p>}
+            </div>
+          )}
+          {view?.testMode && <strong className="stage-test-label">【测试模式】</strong>}
+        </div>
+      )}
 
-      {scene === "welcome" && (
+      {scene === "welcome" && pureHeroWelcome && view?.checkin?.enabled && (
+        <aside
+          className="stage-welcome-checkin-float"
+          aria-label="现场扫码报名"
+          data-testid="stage-hero-checkin"
+        >
+          <img
+            src={`/api/activities/${encodeURIComponent(id)}/checkin/qr`}
+            alt="扫码参与抽奖二维码"
+          />
+          <div>
+            <strong>
+              {view.checkin.open ? "手机扫码报名入池" : "扫码报名已暂停"}
+            </strong>
+            <span>
+              已入池 <b>{view.checkin.count}</b> 人
+            </span>
+            {view.checkin.recent.length > 0 && (
+              <div className="stage-welcome-checkin-recent">
+                {view.checkin.recent.slice(0, 3).map((item, idx) => (
+                  <em key={`${item.createdAt}-${idx}`}>{item.name}</em>
+                ))}
+              </div>
+            )}
+          </div>
+        </aside>
+      )}
+
+      {scene === "welcome" && !pureHeroWelcome && (
         <section className="v2-scene-panel v2-welcome">
           <span className="v2-welcome-star">✧</span>
           <p>欢迎各位来宾</p>
@@ -384,20 +509,30 @@ export default function Stage({ id }: { id: string }) {
             </div>
             {view?.preview?.personName && phase !== "revealed" && (
               <div className="v2-current-person">
-                抽奖来宾：{mask(view.preview.personName)}
+                抽奖来宾：{displayName(view.preview.personName)}
               </div>
             )}
             {photoDraw && view?.preview?.giftName && (
-              <div className="v2-current-person">本轮奖项 · {view.preview.giftName}</div>
+              <div className="v2-current-person">
+                本轮奖项 · {view.preview.giftName}
+                {view.preview.count > 0 ? `（${view.preview.count} 名）` : ""}
+              </div>
             )}
             {phase === "revealed" ? (
               <WinnerGrid
                 winners={visibleWinners}
                 showGift
                 showPhotos={photoDraw}
+                masked={maskNames}
               />
             ) : photoDraw ? (
-              <PersonRoll people={candidates} running={isRolling} />
+              <PersonRoll
+                people={candidates}
+                running={isRolling}
+                masked={maskNames}
+                phase={phase}
+                theme={theme}
+              />
             ) : (
               <PrizeMachine
                 key={`${session?.roundId ?? "ready"}-${session?.replay}`}
@@ -410,7 +545,7 @@ export default function Stage({ id }: { id: string }) {
                     : phase === "decelerating"
                       ? "正在减速停奖，请共同期待"
                       : view?.preview?.personName
-                        ? `已准备：${mask(view.preview.personName)}`
+                        ? `已准备：${displayName(view.preview.personName)}`
                         : "礼品已就位，请在主持工作台开始"
                 }
               />
@@ -440,13 +575,35 @@ export default function Stage({ id }: { id: string }) {
         </section>
       )}
 
+      {scene === "kart" && (
+        <Suspense
+          fallback={
+            <section className="v2-scene-panel stage-kart-empty">
+              <h2>正在启动 3D 电玩赛车场…</h2>
+            </section>
+          }
+        >
+          <StageKartArena
+            activityId={id}
+            roomCode={session?.kart?.code}
+            activityName={stageName}
+            theme={theme}
+          />
+        </Suspense>
+      )}
+
       {scene === "winners" && (
         <section className="v2-scene-panel v2-winners-scene">
           <div className="v2-panel-heading">
             <h2>每一份幸运，都有名字</h2>
             <span>{history.length} 份有效中奖记录</span>
           </div>
-          <WinnerGrid winners={visibleWinners} showGift showPhotos />
+          <WinnerGrid
+            winners={visibleWinners}
+            showGift
+            showPhotos
+            masked={maskNames}
+          />
           {!history.length && (
             <p className="v2-empty">本场幸运来宾，即将揭晓</p>
           )}
@@ -471,16 +628,18 @@ export default function Stage({ id }: { id: string }) {
         </section>
       )}
 
-      <footer className="stage-footer v2-footer">
-        <span>58同城 × 安居客 · 燃动双11</span>
-        <span>
-          {view?.archived
-            ? "本场活动已归档"
-            : connectionLost
-              ? "连接恢复中，保留当前画面"
-              : `${sceneLabels[scene]} · 祝各位来宾好运`}
-        </span>
-      </footer>
+      {!pureHeroWelcome && (
+        <footer className="stage-footer v2-footer">
+          <span>{footerBrand}</span>
+          <span>
+            {view?.archived
+              ? "本场活动已归档"
+              : connectionLost
+                ? "连接恢复中，保留当前画面"
+                : `${sceneLabels[scene]} · 祝各位好运`}
+          </span>
+        </footer>
+      )}
     </div>
   );
 }
@@ -489,26 +648,48 @@ function WinnerGrid({
   winners,
   showGift,
   showPhotos,
+  masked = true,
 }: {
   winners: StageWinner[];
   showGift: boolean;
   showPhotos?: boolean;
+  masked?: boolean;
 }) {
+  const layoutClass =
+    winners.length === 1
+      ? "single-winner"
+      : winners.length <= 3
+        ? "few-winners"
+        : "";
   return (
-    <div
-      className={`stage-winners v2-winner-grid ${winners.length === 1 ? "single-winner" : ""}`}
-    >
-      {winners.map((w) => (
-        <article key={w.id}>
-          <div className="winner-person">
-          {showPhotos && <Portrait key={w.personPhoto} name={w.personName} photo={w.personPhoto} />}
-          <b>{mask(w.personName)}</b>
-          
-          {w.store && <small>{mask(w.store)}</small>}</div>
-          {showGift && <div className="winner-gift"><GiftArt image={w.giftImage} name={w.giftName} index={0} /><strong>{w.giftName}</strong></div>}
-          {w.claimed && <i>已领取</i>}
-        </article>
-      ))}
+    <div className={`stage-winners v2-winner-grid ${layoutClass}`}>
+      {winners.map((w, idx) => {
+        const subMeta = [w.department, w.store ? (masked ? mask(w.store) : w.store) : ""]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          <article key={w.id} style={{ "--card-index": idx } as any}>
+            <div className="winner-person">
+              {showPhotos && (
+                <Portrait
+                  key={w.personPhoto}
+                  name={w.personName}
+                  photo={w.personPhoto}
+                />
+              )}
+              <b>{masked ? mask(w.personName) : w.personName}</b>
+              {subMeta && <small>{subMeta}</small>}
+            </div>
+            {showGift && (
+              <div className="winner-gift">
+                <GiftArt image={w.giftImage} name={w.giftName} index={0} />
+                <strong>{w.giftName}</strong>
+              </div>
+            )}
+            {w.claimed && <i>已领取</i>}
+          </article>
+        );
+      })}
     </div>
   );
 }

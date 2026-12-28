@@ -1,4 +1,24 @@
-export type Scene = "welcome" | "gifts" | "draw" | "winners" | "end";
+export type Scene = "welcome" | "gifts" | "draw" | "kart" | "winners" | "end";
+export type StageKartCamera = "auto" | "chase" | "god-follow" | "god-overview";
+export type StageKartSession = {
+  code: string;
+  giftId?: string;
+  winnerCount?: number;
+  cameraMode?: StageKartCamera;
+  awardedRoundId?: string;
+  awardedRaceSeq?: number;
+};
+export type StageTheme = "arcade" | "double11";
+export const stageThemeLabels: Record<StageTheme, { name: string; desc: string }> = {
+  arcade: {
+    name: "电玩动漫 · 年会盛典",
+    desc: "霓虹赛博电玩舞台、高对比深空投影、SSR 抽卡揭晓演出",
+  },
+  double11: {
+    name: "燃动双11 · 经典主题",
+    desc: "原版天蓝橙红奶金双11主视觉风格",
+  },
+};
 export const drawModeLabels = {
   batch: {
     title: "按奖项抽人",
@@ -14,14 +34,20 @@ export const drawModeLabels = {
 export type StagePhase = "idle" | "rolling" | "decelerating" | "revealed";
 export type Scope = {
   salesperson?: string;
+  department?: string;
   company?: string;
   store?: string;
   checkedInOnly?: boolean;
 };
 export type StageConfig = {
+  theme?: StageTheme;
   animation: "reels" | "names" | "photos";
   countdown: boolean;
   celebrate: boolean;
+  maskNames?: boolean;
+  showDepartment?: boolean;
+  showStageTitle?: boolean;
+  brandText?: string;
   volume: number;
   music: string;
   welcomeText: string;
@@ -38,6 +64,7 @@ export type StageSession = {
   page: number;
   replay: number;
   selection: StageSelection | null;
+  kart?: StageKartSession | null;
 };
 export type StageSelection = {
   mode: "single" | "batch";
@@ -77,7 +104,7 @@ export type StageCommand = {
   page?: number;
   roundId?: string;
   config?: Partial<StageConfig>;
-  display?: Partial<{ color: string; background: string; brandImage: string; showCompany: boolean; showStore: boolean }>;
+  display?: Partial<{ color: string; heroImage: string; background: string; brandImage: string; showCompany: boolean; showStore: boolean }>;
 };
 export type StageGift = {
   id: string;
@@ -92,6 +119,7 @@ export type StageWinner = {
   personPhoto?: string;
   id: string;
   personName: string;
+  department?: string;
   company: string;
   store: string;
   giftName: string;
@@ -103,6 +131,7 @@ export type StageWinner = {
 export type StageRound = {
   id: string;
   mode: "single" | "batch";
+  source?: "self" | "kart";
   createdAt: string;
   winners: StageWinner[];
 };
@@ -113,6 +142,7 @@ export type StageView = {
   name: string;
   subtitle: string;
   color: string;
+  heroImage?: string;
   background: string;
   brandImage: string;
   archived: boolean;
@@ -130,7 +160,7 @@ export type StageView = {
     giftName?: string;
     count: number;
   } | null;
-  participants: { id: string; name: string; company: string; store: string; photo?: string }[];
+  participants: { id: string; name: string; department?: string; company: string; store: string; photo?: string }[];
   plans: RoundPlan[];
   checkin?: {
     enabled: boolean;
@@ -140,12 +170,17 @@ export type StageView = {
   };
 };
 export const defaultStageConfig = (): StageConfig => ({
+  theme: "arcade",
   animation: "reels",
   countdown: true,
   celebrate: true,
+  maskNames: true,
+  showDepartment: true,
+  showStageTitle: true,
+  brandText: "",
   volume: 0.4,
   music: "",
-  welcomeText: "欢迎来到燃动双11幸运现场",
+  welcomeText: "全员高能集结 · 幸运盛典即将开启",
   endText: "感谢相聚，让幸运继续",
 });
 export function usesPortraits(view: StageView | null) {

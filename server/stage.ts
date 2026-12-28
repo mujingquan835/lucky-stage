@@ -31,6 +31,7 @@ import {
   type StageSelection,
   type StageRound,
   type StageConfig,
+  type StageKartSession,
   type RoundPlan,
 } from "../shared/stage.ts";
 const requestId = (v: any) => {
@@ -106,11 +107,17 @@ function selection(a: Activity, input: any): StageSelection {
 function config(a: Activity, value: any) {
   if (!value || typeof value !== "object") throw new AppError("配置格式无效");
   const c = a.stageConfig;
-  for (const k of ["countdown", "celebrate"] as const)
+  for (const k of ["countdown", "celebrate", "maskNames", "showDepartment", "showStageTitle"] as const)
     if (value[k] !== undefined) {
       if (typeof value[k] !== "boolean") throw new AppError("开关值无效");
       c[k] = value[k];
     }
+  if (value.theme !== undefined) {
+    if (!["arcade", "double11"].includes(value.theme))
+      throw new AppError("主题风格无效");
+    c.theme = value.theme;
+  }
+  if (value.brandText !== undefined) c.brandText = text(value.brandText, 80);
   if (value.animation !== undefined) {
     if (!["reels", "names", "photos"].includes(value.animation))
       throw new AppError("动画类型无效");
@@ -164,6 +171,7 @@ function operate(a: Activity, input: StageCommand) {
         participants: people.slice(0, 120).map((p) => ({
           id: p.id,
           name: p.name,
+          department: p.department ?? "",
           company: p.company,
           store: p.store,
           ...(p.photo ? { photo: p.photo } : {}),
@@ -220,7 +228,7 @@ function operate(a: Activity, input: StageCommand) {
     case "scene":
       if (active) throw new AppError("本轮正在进行，请先停止揭晓");
       if (
-        !["welcome", "gifts", "draw", "winners", "end"].includes(
+        !["welcome", "gifts", "draw", "kart", "winners", "end"].includes(
           input.scene ?? "",
         )
       )
@@ -305,11 +313,13 @@ function safeRound(a: Activity, r: Round): StageRound {
   return {
     id: r.id,
     mode: r.mode,
+    ...(r.source ? { source: r.source } : {}),
     createdAt: r.createdAt,
     winners: r.winners.map((w) => ({
       id: w.id,
       personName: w.personName,
       ...(w.personPhoto ? { personPhoto: w.personPhoto } : {}),
+      department: a.stageConfig.showDepartment !== false ? (w.department ?? "") : "",
       company: a.showCompany ? w.company : "",
       store: a.showStore ? w.store : "",
       giftName: w.giftName,
@@ -354,6 +364,7 @@ export async function getStage(db: Db, id: string, host = false): Promise<StageV
           .map((p) => ({
             id: p.id,
             name: p.name,
+            department: p.department ?? "",
             company: p.company,
             store: p.store,
             ...(p.photo ? { photo: p.photo } : {}),
@@ -380,6 +391,7 @@ export async function getStage(db: Db, id: string, host = false): Promise<StageV
     name: a.name,
     subtitle: a.subtitle,
     color: a.color,
+    heroImage: a.heroImage ?? "",
     background: a.background,
     brandImage: a.brandImage,
     archived: a.archived,
@@ -394,6 +406,7 @@ export async function getStage(db: Db, id: string, host = false): Promise<StageV
     preview,
     participants: people.map((p) => ({
       ...p,
+      department: a.stageConfig.showDepartment !== false ? (p.department ?? "") : "",
       company: a.showCompany ? p.company : "",
       store: a.showStore ? p.store : "",
     })),
@@ -524,5 +537,26 @@ export async function claimWinner(db: Db, id: string, wid: string, input: any) {
     });
     await persist(sql, a);
     return response;
+  });
+}
+
+export async function updateStageKart(
+  db: Db,
+  id: string,
+  kart: StageKartSession | null,
+  switchScene = false,
+) {
+  return mutate(db, id, (a) => {
+    advanceStage(a);
+    if (switchScene && stageIsActive(a))
+      throw new AppError("本轮抽奖正在进行，请先停止揭晓再切换场景");
+    a.stageSession.kart = kart;
+    if (switchScene) {
+      a.stageSession.scene = "kart";
+      a.stageSession.page = 0;
+    }
+    a.stageSession.version++;
+    audit(a, "更新卡丁车舞台状态", kart ? `房间 ${kart.code}` : "关闭房间");
+    return structuredClone(a.stageSession);
   });
 }

@@ -172,7 +172,15 @@ export default function MobileHost({ id }: { id: string }) {
         refresh={refresh}
         onActiveChange={setActive}
         mobile
-      initialMode={new URLSearchParams(location.search).get("mode") === "batch" ? "batch" : "single"}
+        initialMode={
+          new URLSearchParams(location.search).get("mode") === "single"
+            ? "single"
+            : new URLSearchParams(location.search).get("mode") === "batch" ||
+                activity.roundPlans.length > 0 ||
+                activity.stageConfig?.theme === "arcade"
+              ? "batch"
+              : "single"
+        }
       />
     </main>
   );

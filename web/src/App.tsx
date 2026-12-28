@@ -1,6 +1,8 @@
 import { Participate, SelfStage } from "./SelfService";
 import { CheckinPage } from "./CheckinPage";
 import {
+  lazy,
+  Suspense,
   useState,
   useEffect,
   useCallback,
@@ -25,6 +27,8 @@ import type {
   Person,
   Gift,
 } from "../../server/domain";
+const KartStage = lazy(() => import("./kart/KartStage"));
+const KartController = lazy(() => import("./kart/KartController"));
 type State = Awaited<ReturnType<typeof state>>;
 type Tab = "overview" | "people" | "gifts" | "draw" | "records" | "settings";
 const tabs: { key: Tab; label: string; icon: string }[] = [
@@ -36,6 +40,10 @@ const tabs: { key: Tab; label: string; icon: string }[] = [
   { key: "settings", label: "活动设置", icon: "settings" },
 ];
 export default function App() {
+  if (location.pathname.startsWith("/kart/join/"))
+    return <Suspense fallback={<div className="loading">正在打开卡丁车手柄…</div>}><KartController key={location.pathname} code={location.pathname.split("/")[3]} /></Suspense>;
+  if (location.pathname === "/kart" || location.pathname === "/kart/")
+    return <Suspense fallback={<div className="loading">正在加载赛道…</div>}><KartStage /></Suspense>;
   if (location.pathname.startsWith("/participate/")) return <Participate id={location.pathname.split("/")[2]} />;
   if (location.pathname.startsWith("/checkin/")) return <CheckinPage id={location.pathname.split("/")[2]} />;
   return <AdminApp />;
@@ -50,7 +58,7 @@ function AdminApp() {
       .finally(() => setChecking(false));
   }, []);
   if (checking)
-    return <div className="loading">正在连接燃动双11抽奖工作台…</div>;
+    return <div className="loading">正在连接幸运现场抽奖工作台…</div>;
   if (!user) return <Login onLogin={setUser} />;
   if (location.pathname.startsWith("/host/"))
     return <MobileHost id={location.pathname.split("/")[2]} />;
@@ -80,19 +88,19 @@ function Login({ onLogin }: { onLogin: (u: string) => void }) {
   }
   return (
     <div className="login">
-      <div className="login-story campaign-login-story">
+      <div className="login-story campaign-login-story arcade-login-story">
         <div className="campaign-login-top">
-          <span>2026 购房节</span>
-          <b>活动抽奖工作台</b>
+          <span>ARCADE GALA · 2026</span>
+          <b>年会活动抽奖工作台</b>
         </div>
         <img
           className="campaign-login-kv"
-          src="/campaign/double11-kv.jpg"
-          alt="58同城 安居客 2026燃动双11活动主视觉"
+          src="/themes/arcade/hero-kv.webp"
+          alt="电玩动漫风年度盛典活动主视觉"
         />
         <div className="campaign-login-caption">
-          <h1>燃动好礼，幸运开场。</h1>
-          <p>准备来宾名单，开启双11专属幸运时刻。</p>
+          <h1>全员高能集结，幸运开场。</h1>
+          <p>支持员工名单导入、电玩大屏演出与手机端一键控场。</p>
         </div>
       </div>
       <div className="login-form">
@@ -155,6 +163,7 @@ function Dashboard({ user, onLogout }: { user: string; onLogout: () => void }) {
     [search, setSearch] = useState(""),
     [peopleStore, setPeopleStore] = useState(""),
     [peopleSalesperson, setPeopleSalesperson] = useState(""),
+    [peopleDepartment, setPeopleDepartment] = useState(""),
     [preview, setPreview] = useState<any>(null),
     [clearPending, setClearPending] = useState<{requestId:string; peopleVersion:string; count:number; activityName:string} | null>(null),
     [clearConfirmation, setClearConfirmation] = useState(""),
@@ -245,6 +254,7 @@ function Dashboard({ user, onLogout }: { user: string; onLogout: () => void }) {
     setS(null);
     setPeopleStore("");
     setPeopleSalesperson("");
+    setPeopleDepartment("");
     try { setPreview(JSON.parse(sessionStorage.getItem("import-pending-" + id) ?? "null")); }
     catch { setPreview(null); }
     try {
@@ -325,8 +335,16 @@ function Dashboard({ user, onLogout }: { user: string; onLogout: () => void }) {
     e.preventDefault();
     if (drawing || pendingRef.current) return;
     const f = new FormData(e.currentTarget);
+    const preset = String(f.get("preset") ?? "annual");
     await perform(async () => {
-      const a = await api("/activities", "POST", { name: f.get("name") });
+      const a = await api("/activities", "POST", {
+        name: f.get("name"),
+        preset,
+      });
+      if (preset === "annual") {
+        setInitialDrawMode("batch");
+        localStorage.setItem("lottery-draw-mode", "batch");
+      }
       selectActivity(a.id);
       await loadList();
     }, "活动已创建");
@@ -483,15 +501,22 @@ function Dashboard({ user, onLogout }: { user: string; onLogout: () => void }) {
   }
   const stores = [...new Set((s?.people ?? []).map(p => p.store).filter(Boolean))].sort((a,b) => a.localeCompare(b, "zh-CN"));
   const salespeople = [...new Set((s?.people ?? []).map(p => p.salesperson ?? "").filter(Boolean))].sort((a,b) => a.localeCompare(b, "zh-CN"));
-  const hasPeopleFilter = !!(search || peopleStore || peopleSalesperson);
+  const departments = [...new Set((s?.people ?? []).map(p => p.department ?? "").filter(Boolean))].sort((a,b) => a.localeCompare(b, "zh-CN"));
+  const hasPeopleFilter = !!(search || peopleStore || peopleSalesperson || peopleDepartment);
   const people = s?.people.filter((p) =>
-    [p.name, p.phone, p.store, p.salesperson].join(" ").includes(search) &&
+    [p.name, p.phone, p.department ?? "", p.store, p.salesperson ?? ""].join(" ").includes(search) &&
     (!peopleStore || p.store === peopleStore) &&
-    (!peopleSalesperson || p.salesperson === peopleSalesperson),
+    (!peopleSalesperson || p.salesperson === peopleSalesperson) &&
+    (!peopleDepartment || (p.department ?? "") === peopleDepartment),
   ) ?? [];
   const allWinners =
     s?.rounds.flatMap((r) =>
-      r.winners.map((w) => ({ ...w, createdAt: r.createdAt, mode: r.mode })),
+      r.winners.map((w) => ({
+        ...w,
+        createdAt: r.createdAt,
+        mode: r.mode,
+        source: r.source,
+      })),
     ) ?? [];
   const winners = allWinners.filter((w) =>
     [w.personName, w.store, w.giftName, w.phone]
@@ -507,7 +532,7 @@ function Dashboard({ user, onLogout }: { user: string; onLogout: () => void }) {
             <Icon name="spark" size={24} />
           </span>
           <span>
-            燃动双11<small>活动抽奖工作台</small>
+            幸运现场<small>年会 · 活动抽奖台</small>
           </span>
         </a>
         <div className="sidebar-label">工作空间</div>
@@ -658,6 +683,12 @@ function Dashboard({ user, onLogout }: { user: string; onLogout: () => void }) {
               </p>
             </div>
             <div className="heading-buttons">
+              {tab === "draw" && (
+                <a className="button" href="/kart" target="_blank" rel="noopener">
+                  <Icon name="play" size={18} />
+                  独立赛车台
+                </a>
+              )}
               {id && (
                 <button className="button" onClick={openStage}>
                   <Icon name="screen" size={18} />
@@ -773,44 +804,70 @@ function Dashboard({ user, onLogout }: { user: string; onLogout: () => void }) {
               {tab === "overview" && (
                 <>
                   <section
-                    className="event-hero"
+                    className={`overview-kv-banner ${s.stageConfig?.theme === "double11" ? "is-double11" : "is-arcade"}`}
                     style={{ "--event-color": s.color } as any}
+                    data-testid="overview-kv-banner"
                   >
-                    <div className="hero-copy">
-                      <span className="campaign-partners">
-                        58同城 × 安居客 · 2026 购房节
+                    <img
+                      className="overview-kv-image"
+                      src={
+                        s.heroImage ||
+                        (s.stageConfig?.theme === "double11"
+                          ? "/campaign/hero-kv.jpg"
+                          : "/themes/arcade/hero-kv.webp")
+                      }
+                      alt={`${s.name} 主视觉`}
+                    />
+                    <div className="overview-kv-top">
+                      <span className="overview-kv-tag">
+                        {s.stageConfig?.brandText ||
+                          (s.stageConfig?.theme === "double11"
+                            ? "经典双11主题"
+                            : "电玩动漫 · 年会盛典")}
                       </span>
-                      <div className="campaign-lockup">
-                        燃动<span>双11</span>
-                      </div>
-                      <span className="event-status">
+                      <span className="overview-kv-status">
                         <i />
                         {s.archived
                           ? "活动已归档"
                           : s.rounds.length
                             ? "活动进行中"
-                            : "准备就绪，期待开场"}
+                            : "准备就绪"}
                       </span>
-                      <h2>{s.name}</h2>
-                      <p>{s.subtitle}</p>
-                      <button
-                        className="button hero-button"
-                        disabled={s.archived}
-                        onClick={() => changeTab("draw")}
-                      >
-                        进入抽奖控制台
-                        <Icon name="arrow" size={18} />
-                      </button>
                     </div>
-                    <div className="campaign-poster">
-                      <img
-                        src="/campaign/double11-kv.jpg"
-                        alt="燃动双11主视觉"
-                      />
-                      <span>好礼不断 · 幸运翻倍</span>
+                    <div className="overview-kv-bar">
+                      <div className="overview-kv-meta">
+                        <h2>{s.name}</h2>
+                        {s.subtitle && <p>{s.subtitle}</p>}
+                      </div>
+                      <div className="overview-kv-actions">
+                        <button
+                          className="button primary"
+                          disabled={s.archived}
+                          onClick={() => changeTab("draw")}
+                        >
+                          进入抽奖控制台
+                          <Icon name="arrow" size={16} />
+                        </button>
+                        <button
+                          className="button overview-kv-ghost"
+                          onClick={openStage}
+                        >
+                          <Icon name="screen" size={16} />
+                          打开现场大屏
+                        </button>
+                        {!s.archived && (
+                          <button
+                            className="button overview-kv-ghost"
+                            onClick={() => {
+                              setSettingsSection("stage");
+                              changeTab("settings");
+                            }}
+                          >
+                            更换主视觉
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <span className="hero-orbit orbit-one" />
-                    <span className="hero-orbit orbit-two" />
                   </section>
                   <section className="draw-mode-links" aria-label="抽奖方式">
                     {(["batch", "single"] as const).map(mode => (
@@ -1021,6 +1078,17 @@ function Dashboard({ user, onLogout }: { user: string; onLogout: () => void }) {
                       <button
                         className="button small"
                         onClick={() =>
+                          download("/template?mode=annual", "年会员工名单模板.xlsx").catch(
+                            (e) => setError(e.message),
+                          )
+                        }
+                      >
+                        <Icon name="download" size={16} />
+                        年会员工模板
+                      </button>
+                      <button
+                        className="button small"
+                        onClick={() =>
                           download("/template", "名单导入模板.xlsx").catch(
                             (e) => setError(e.message),
                           )
@@ -1106,6 +1174,12 @@ function Dashboard({ user, onLogout }: { user: string; onLogout: () => void }) {
                     </div>
                   </div>
                   <div className="people-filters">
+                    <label>部门
+                      <select aria-label="按部门筛选" value={peopleDepartment} onChange={e => setPeopleDepartment(e.target.value)}>
+                        <option value="">全部部门</option>
+                        {departments.map(dept => <option key={dept} value={dept}>{dept}</option>)}
+                      </select>
+                    </label>
                     <label>门店
                       <select aria-label="按门店筛选" value={peopleStore} onChange={e => setPeopleStore(e.target.value)}>
                         <option value="">全部门店</option>
@@ -1118,7 +1192,7 @@ function Dashboard({ user, onLogout }: { user: string; onLogout: () => void }) {
                         {salespeople.map(person => <option key={person} value={person}>{person}</option>)}
                       </select>
                     </label>
-                    {hasPeopleFilter && <button type="button" className="text-button" onClick={() => { setSearch(""); setPeopleStore(""); setPeopleSalesperson(""); }}>清除筛选</button>}
+                    {hasPeopleFilter && <button type="button" className="text-button" onClick={() => { setSearch(""); setPeopleDepartment(""); setPeopleStore(""); setPeopleSalesperson(""); }}>清除筛选</button>}
                   </div>
                   <div className="people-stats" aria-label="参与名单统计">
                     <span>名单人数 <strong>{s.summary.peopleStats.totalPeople}</strong></span>
@@ -1136,8 +1210,8 @@ function Dashboard({ user, onLogout }: { user: string; onLogout: () => void }) {
                         <thead>
                           <tr>
                             <th>姓名</th>
-                            
-                            <th>联系电话</th>
+                            <th>联系电话 / 工号</th>
+                            <th>部门</th>
                             <th>门店名称</th><th>对应销售</th><th>抽奖机会</th>
                             <th>状态 / 到场</th>
                             <th>操作</th>
@@ -1163,6 +1237,7 @@ function Dashboard({ user, onLogout }: { user: string; onLogout: () => void }) {
                               </td>
                               
                               <td className="phone-cell">{p.phone}</td>
+                              <td>{p.department || "—"}</td>
                               <td>{p.store || "—"}</td><td>{p.salesperson || "—"}</td><td>{p.remainingChances ? `剩余 ${p.remainingChances} / ${p.drawChances} 次` : "已抽完奖"}</td>
                               <td>
                                 <span
@@ -1610,12 +1685,19 @@ function Dashboard({ user, onLogout }: { user: string; onLogout: () => void }) {
               <input
                 name="name"
                 autoFocus
-                placeholder="例如：年度客户答谢会"
+                placeholder="例如：2026 年度盛典 · 电玩狂欢夜"
                 maxLength={80}
                 required
               />
             </label>
-            <p className="muted">每场活动独立管理名单、礼品和中奖记录。</p>
+            <label>
+              活动场景预设
+              <select name="preset" defaultValue="annual">
+                <option value="annual">年会电玩盛典（推荐 · 电玩动漫主题 / 展示全名 / 按奖项抽人）</option>
+                <option value="double11">门店对客活动（经典双11主题 / 姓名打码）</option>
+              </select>
+            </label>
+            <p className="muted">每场活动独立管理名单、礼品、视觉主题和中奖记录。</p>
             <button className="button primary full" disabled={busy}>
               创建活动
             </button>
@@ -1917,7 +1999,7 @@ function WinnerTable({
         <thead>
           <tr>
             <th>幸运来宾</th>
-            <th>门店</th>
+            <th>部门 / 门店</th>
             <th>获得礼品</th>
             <th>中奖时间</th>
             <th>状态</th>
@@ -1936,14 +2018,18 @@ function WinnerTable({
                 </span>
               </td>
               <td>
-                
-                <small className="muted">{w.store}</small>
+                <small className="muted">
+                  {[w.department, w.store].filter(Boolean).join(" · ") || "—"}
+                </small>
               </td>
               <td>
                 <span className="prize-name">
                   <Icon name="gift" size={16} />
                   {w.giftName}
                 </span>
+                {w.source === "kart" && (
+                  <small className="void-reason">🏎️ 卡丁车竞技</small>
+                )}
                 {w.assignment && <small className="void-reason">{w.assignment === "assigned" ? "指定" : "随机"}</small>}
               </td>
               <td>{date(w.createdAt)}</td>
